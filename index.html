@@ -3,336 +3,339 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Dream Pitch Web — DLS Edition</title>
-  <link rel="stylesheet" href="style.css?v=10.0" />
+  <title>Dream Pitch Web — DLS Realism Edition</title>
+  <link rel="stylesheet" href="style.css?v=11.0" />
 </head>
-<body>
+<body class="mode-fullscreen">
 
-  <!-- TELA 1: HUB DO CLUBE (ESTILO DLS COMPLETO) -->
-  <section id="startScreen" class="screen-overlay active">
-    <div class="hub-container">
-      <!-- TOPO DO CLUBE -->
-      <header class="hub-topbar">
-        <div class="club-identity">
-          <span class="club-badge" id="hubClubBadge">DP</span>
-          <div>
-            <span class="start-eyebrow">DREAM PITCH SOCCER • WEB</span>
-            <h1>Meu Clube FC <small id="clubOverallTag">OVR 72</small></h1>
+  <!-- MOLDURA DO JOGO (ALTERNA ENTRE TELA CHEIA E JANELA MINIMIZADA) -->
+  <div id="appShell" class="app-shell">
+
+    <!-- TELA 1: HUB DO CLUBE -->
+    <section id="startScreen" class="screen-overlay active">
+      <div class="hub-container">
+        <header class="hub-topbar">
+          <div class="club-identity">
+            <span class="club-badge" id="hubClubBadge">DP</span>
+            <div>
+              <span class="start-eyebrow">DREAM PITCH SOCCER • REALISM</span>
+              <h1>Meu Clube FC <small id="clubOverallTag">OVR 72</small></h1>
+            </div>
+          </div>
+          <div class="hub-resources">
+            <div class="coins-pill">
+              <span>MOEDAS:</span>
+              <strong id="startCoins">250</strong>
+            </div>
+            <button type="button" class="btn-window-toggle" id="btnToggleWindowMenu" title="Alternar Tela Cheia / Janela">⛶ Tela</button>
+          </div>
+        </header>
+
+        <nav class="hub-tabs">
+          <button type="button" class="hub-tab active" data-tab="tabMatch">Partida & Tática</button>
+          <button type="button" class="hub-tab" data-tab="tabSquad">Elenco (<span id="avgStaminaBadge">100%</span>)</button>
+          <button type="button" class="hub-tab" data-tab="tabMarket">Mercado</button>
+          <button type="button" class="hub-tab" data-tab="tabStadium">Estádio</button>
+        </nav>
+
+        <!-- ABA 1: PARTIDA & TÁTICA -->
+        <div id="tabMatch" class="hub-panel active">
+          <div class="setup-grid">
+            <div class="setup-box">
+              <div class="setup-box-head">
+                <span>SEU UNIFORME</span>
+                <strong id="homeTeamLabel">AZUL</strong>
+              </div>
+              <div class="color-swatches" id="homeSwatches"></div>
+            </div>
+
+            <div class="setup-box">
+              <div class="setup-box-head">
+                <span>ADVERSÁRIO</span>
+                <strong id="awayTeamLabel">VERMELHO</strong>
+              </div>
+              <div class="color-swatches" id="awaySwatches"></div>
+            </div>
+          </div>
+
+          <div class="tactics-row">
+            <div class="tactic-box">
+              <span class="diff-label">FORMAÇÃO TÁTICA</span>
+              <div class="pill-group" id="formationGroup">
+                <button type="button" class="pill-opt active" data-form="4-3-3">4-3-3</button>
+                <button type="button" class="pill-opt" data-form="4-4-2">4-4-2</button>
+                <button type="button" class="pill-opt" data-form="3-5-2">3-5-2</button>
+                <button type="button" class="pill-opt" data-form="4-2-3-1">4-2-3-1</button>
+              </div>
+            </div>
+
+            <div class="tactic-box">
+              <span class="diff-label">MENTALIDADE</span>
+              <div class="pill-group" id="mentalityGroup">
+                <button type="button" class="pill-opt" data-ment="defensive">Defensiva</button>
+                <button type="button" class="pill-opt active" data-ment="balanced">Equilibrada</button>
+                <button type="button" class="pill-opt" data-ment="attacking">Ofensiva</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="difficulty-section">
+            <span class="diff-label">DIFICULDADE DA PARTIDA</span>
+            <div class="diff-buttons" id="difficultyGroup">
+              <button type="button" class="diff-btn" data-diff="easy">
+                <strong>EASY</strong>
+                <small>Amador</small>
+              </button>
+              <button type="button" class="diff-btn active" data-diff="medium">
+                <strong>MEDIUM</strong>
+                <small>Profissional</small>
+              </button>
+              <button type="button" class="diff-btn" data-diff="hard">
+                <strong>HARD</strong>
+                <small>Lendário</small>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="btn-start-match" id="btnStartMatch">JOGAR PARTIDA</button>
+        </div>
+
+        <!-- ABA 2: ELENCO -->
+        <div id="tabSquad" class="hub-panel">
+          <div class="panel-top-bar">
+            <div>
+              <strong>11 Titulares em Campo</strong>
+              <p class="panel-sub">Jogadores cansados perdem arranque e domínio de bola.</p>
+            </div>
+            <button type="button" class="btn-heal-team" id="btnHealSquad">Recuperar Energia (60 Moedas)</button>
+          </div>
+          <div class="squad-list" id="hubSquadList"></div>
+        </div>
+
+        <!-- ABA 3: MERCADO -->
+        <div id="tabMarket" class="hub-panel">
+          <div class="panel-top-bar">
+            <div>
+              <strong>Janela de Transferências</strong>
+              <p class="panel-sub">Contrate jogadores com melhor controle de bola e velocidade.</p>
+            </div>
+            <button type="button" class="btn-refresh-market" id="btnRefreshMarket">Atualizar Lista (20)</button>
+          </div>
+          <div class="market-grid" id="marketList"></div>
+        </div>
+
+        <!-- ABA 4: ESTÁDIO -->
+        <div id="tabStadium" class="hub-panel">
+          <div class="stadium-card">
+            <span class="start-eyebrow">INFRAESTRUTURA DO CLUBE</span>
+            <h3 id="stadiumTitle">Arena Dream Pitch — Nível 1</h3>
+            <p id="stadiumDesc">Capacidade: 12.000 torcedores • Bônus de bilheteria: +15 moedas por jogo.</p>
+            <div class="stadium-bars">
+              <div class="st-stat">
+                <span>Capacidade</span>
+                <strong id="stadiumCap">12.000</strong>
+              </div>
+              <div class="st-stat">
+                <span>Bônus por Partida</span>
+                <strong id="stadiumBonus">+15 Moedas</strong>
+              </div>
+            </div>
+            <button type="button" class="btn-start-match" id="btnUpgradeStadium">Expandir Estádio (150 Moedas)</button>
           </div>
         </div>
-        <div class="hub-resources">
-          <div class="coins-pill">
-            <span>MOEDAS:</span>
-            <strong id="startCoins">250</strong>
+      </div>
+    </section>
+
+    <!-- TELA 2: CARREGAMENTO -->
+    <section id="loadingScreen" class="screen-overlay">
+      <div class="loading-card">
+        <span class="start-eyebrow">ENTRANDO EM CAMPO</span>
+        <div class="loading-versus">
+          <div class="lv-team">
+            <span class="lv-dot" id="loadHomeDot"></span>
+            <strong id="loadHomeName">AZUL</strong>
           </div>
-          <div class="stadium-pill">
-            <span>ESTÁDIO NV.<strong id="hubStadiumLvl">1</strong></span>
+          <span class="lv-x">VS</span>
+          <div class="lv-team">
+            <span class="lv-dot" id="loadAwayDot"></span>
+            <strong id="loadAwayName">VERMELHO</strong>
           </div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="loadingBar"></div>
+        </div>
+        <p id="loadingText">Preparando gramado e câmeras...</p>
+      </div>
+    </section>
+
+    <!-- TELA 3: PARTIDA -->
+    <div id="gameContainer" class="game-container">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- HUD SUPERIOR FLUTUANTE -->
+      <header class="hud-top">
+        <div class="score-cluster">
+          <div class="team-box home">
+            <span class="badge-color" id="hudHomeBadge" style="background:#2563eb;"></span>
+            <span id="hudHomeName">AZUL</span>
+            <strong id="scoreHome">0</strong>
+          </div>
+          <div class="clock-box">
+            <span id="matchClock">00'</span>
+            <small id="matchStatus">1º TEMPO</small>
+          </div>
+          <div class="team-box away">
+            <strong id="scoreAway">0</strong>
+            <span id="hudAwayName">VERMELHO</span>
+            <span class="badge-color" id="hudAwayBadge" style="background:#dc2626;"></span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button type="button" class="btn-hud btn-cam" id="btnSwitchCamera" title="Mudar Câmera (Tab)">🎥 <span id="camLabel">TV</span></button>
+          <button type="button" class="btn-hud btn-win" id="btnToggleWindowGame" title="Preencher Tela / Minimizar">⛶</button>
+          <button type="button" class="btn-hud btn-pause" id="btnPauseGame">❚❚</button>
         </div>
       </header>
 
-      <!-- ABAS DE NAVEGAÇÃO DO DLS -->
-      <nav class="hub-tabs">
-        <button type="button" class="hub-tab active" data-tab="tabMatch">Partida & Tática</button>
-        <button type="button" class="hub-tab" data-tab="tabSquad">Elenco (<span id="avgStaminaBadge">100%</span>)</button>
-        <button type="button" class="hub-tab" data-tab="tabMarket">Mercado</button>
-        <button type="button" class="hub-tab" data-tab="tabStadium">Estádio</button>
-      </nav>
+      <!-- AVISOS DE BOLA PARADA / GOL -->
+      <div id="kickoffHint" class="kickoff-hint">APERTE <strong>X</strong> PARA COBRAR</div>
+      <div id="eventBanner" class="event-banner">GOOOOL!</div>
 
-      <!-- ABA 1: PARTIDA & TÁTICA -->
-      <div id="tabMatch" class="hub-panel active">
-        <div class="setup-grid">
-          <div class="setup-box">
-            <div class="setup-box-head">
-              <span>SEU UNIFORME</span>
-              <strong id="homeTeamLabel">AZUL</strong>
-            </div>
-            <div class="color-swatches" id="homeSwatches"></div>
-          </div>
-
-          <div class="setup-box">
-            <div class="setup-box-head">
-              <span>ADVERSÁRIO</span>
-              <strong id="awayTeamLabel">VERMELHO</strong>
-            </div>
-            <div class="color-swatches" id="awaySwatches"></div>
+      <!-- CONTROLES FLUTUANTES -->
+      <div class="controls-overlay">
+        <div class="joystick-zone" id="joystickZone">
+          <div class="joystick-base" id="joystickBase">
+            <div class="joystick-stick" id="joystickStick"></div>
           </div>
         </div>
 
-        <div class="tactics-row">
-          <div class="tactic-box">
-            <span class="diff-label">FORMAÇÃO TÁTICA</span>
-            <div class="pill-group" id="formationGroup">
-              <button type="button" class="pill-opt active" data-form="4-3-3">4-3-3</button>
-              <button type="button" class="pill-opt" data-form="4-4-2">4-4-2</button>
-              <button type="button" class="pill-opt" data-form="3-5-2">3-5-2</button>
-              <button type="button" class="pill-opt" data-form="4-2-3-1">4-2-3-1</button>
-            </div>
-          </div>
+        <div class="keyboard-hint" id="keyboardHintText">
+          <strong>WASD/Setas:</strong> Mover • <strong>X:</strong> Passe/Pressão • <strong>C:</strong> Longo/Carrinho • <strong>V/Espaço:</strong> Chute/Trocar • <strong>Tab:</strong> Câmera • <strong>P:</strong> Pausa
+        </div>
 
-          <div class="tactic-box">
-            <span class="diff-label">MENTALIDADE</span>
-            <div class="pill-group" id="mentalityGroup">
+        <!-- BOTÕES EM "L" -->
+        <div class="action-buttons-L" id="actionButtonsGroup">
+          <button type="button" class="act-btn mode-atk-long pos-top-right" id="btnAction2">
+            <span id="txt-btn2">LONGO</span>
+            <small id="lbl-btn2">C</small>
+          </button>
+          <button type="button" class="act-btn mode-atk-pass pos-bottom-left" id="btnAction1">
+            <span id="txt-btn1">PASSE</span>
+            <small id="lbl-btn1">X</small>
+          </button>
+          <button type="button" class="act-btn mode-atk-shoot pos-bottom-right" id="btnAction3">
+            <span id="txt-btn3">CHUTE</span>
+            <small id="lbl-btn3">V</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL DE PAUSA -->
+      <div id="pauseModal" class="modal-overlay">
+        <div class="modal-card">
+          <span class="ft-eyebrow">PARTIDA PAUSADA</span>
+          <h2>Menu da Partida</h2>
+
+          <div class="pause-tactics">
+            <span class="diff-label">MENTALIDADE DA EQUIPE</span>
+            <div class="pill-group" id="inGameMentalityGroup">
               <button type="button" class="pill-opt" data-ment="defensive">Defensiva</button>
               <button type="button" class="pill-opt active" data-ment="balanced">Equilibrada</button>
               <button type="button" class="pill-opt" data-ment="attacking">Ofensiva</button>
             </div>
           </div>
-        </div>
 
-        <div class="difficulty-section">
-          <span class="diff-label">DIFICULDADE DA PARTIDA</span>
-          <div class="diff-buttons" id="difficultyGroup">
-            <button type="button" class="diff-btn" data-diff="easy">
-              <strong>EASY</strong>
-              <small>Amador</small>
-            </button>
-            <button type="button" class="diff-btn active" data-diff="medium">
-              <strong>MEDIUM</strong>
-              <small>Profissional</small>
-            </button>
-            <button type="button" class="diff-btn" data-diff="hard">
-              <strong>HARD</strong>
-              <small>Lendário</small>
-            </button>
+          <div class="pause-actions">
+            <button type="button" class="btn-primary-full" id="btnResumeMatch">Continuar Partida</button>
+            <button type="button" class="btn-secondary-full" id="btnQuickSub">Substituir Cansados (<span id="subsLeftCount">3</span> restantes)</button>
+            <button type="button" class="btn-secondary-full" id="btnOpenSettingsFromPause">Tamanho dos Botões & Teclas</button>
+            <button type="button" class="btn-secondary-full" id="btnRestartMatch">Reiniciar Partida</button>
+            <button type="button" class="btn-danger-full" id="btnQuitMatch">Sair da Partida (Hub)</button>
           </div>
         </div>
-
-        <button type="button" class="btn-start-match" id="btnStartMatch">JOGAR PARTIDA</button>
       </div>
 
-      <!-- ABA 2: GESTÃO DE ELENCO & ENERGIA -->
-      <div id="tabSquad" class="hub-panel">
-        <div class="panel-top-bar">
-          <div>
-            <strong>11 Titulares em Campo</strong>
-            <p class="panel-sub">Jogadores cansados correm mais devagar. Recupere a energia ou contrate reforços.</p>
-          </div>
-          <button type="button" class="btn-heal-team" id="btnHealSquad">Recuperar Energia (60 Moedas)</button>
-        </div>
-        <div class="squad-list" id="hubSquadList"></div>
-      </div>
+      <!-- MODAL DE AJUSTES -->
+      <div id="keysModal" class="modal-overlay">
+        <div class="modal-card">
+          <span class="ft-eyebrow">PERSONALIZAR CONTROLES</span>
+          <h2>Tamanho e Teclas</h2>
 
-      <!-- ABA 3: MERCADO DE TRANSFERÊNCIAS -->
-      <div id="tabMarket" class="hub-panel">
-        <div class="panel-top-bar">
-          <div>
-            <strong>Janela de Transferências</strong>
-            <p class="panel-sub">Contrate craques para elevar o Overall e a velocidade do seu time.</p>
-          </div>
-          <button type="button" class="btn-refresh-market" id="btnRefreshMarket">Atualizar Lista (20)</button>
-        </div>
-        <div class="market-grid" id="marketList"></div>
-      </div>
-
-      <!-- ABA 4: EVOLUÇÃO DO ESTÁDIO -->
-      <div id="tabStadium" class="hub-panel">
-        <div class="stadium-card">
-          <span class="start-eyebrow">INFRAESTRUTURA DO CLUBE</span>
-          <h3 id="stadiumTitle">Arena Municipal — Nível 1</h3>
-          <p id="stadiumDesc">Capacidade: 12.000 torcedores • Bônus de bilheteria: +15 moedas por jogo em casa.</p>
-          <div class="stadium-bars">
-            <div class="st-stat">
-              <span>Capacidade</span>
-              <strong id="stadiumCap">12.000</strong>
+          <div class="slider-group">
+            <div class="slider-row">
+              <div class="slider-head">
+                <span>Tamanho dos Botões (L)</span>
+                <strong id="btnScaleVal">100%</strong>
+              </div>
+              <input type="range" id="btnScaleSlider" min="70" max="145" value="100" />
             </div>
-            <div class="st-stat">
-              <span>Bônus por Partida</span>
-              <strong id="stadiumBonus">+15 Moedas</strong>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <span>Tamanho do Analógico</span>
+                <strong id="joyScaleVal">100%</strong>
+              </div>
+              <input type="range" id="joyScaleSlider" min="70" max="145" value="100" />
             </div>
           </div>
-          <button type="button" class="btn-start-match" id="btnUpgradeStadium">Expandir Estádio (150 Moedas)</button>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- TELA 2: TELA DE CARREGAMENTO -->
-  <section id="loadingScreen" class="screen-overlay">
-    <div class="loading-card">
-      <span class="start-eyebrow">ENTRANDO EM CAMPO</span>
-      <div class="loading-versus">
-        <div class="lv-team">
-          <span class="lv-dot" id="loadHomeDot"></span>
-          <strong id="loadHomeName">AZUL</strong>
-        </div>
-        <span class="lv-x">VS</span>
-        <div class="lv-team">
-          <span class="lv-dot" id="loadAwayDot"></span>
-          <strong id="loadAwayName">VERMELHO</strong>
-        </div>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="loadingBar"></div>
-      </div>
-      <p id="loadingText">Preparando formação tática...</p>
-    </div>
-  </section>
-
-  <!-- TELA 3: PARTIDA EM TELA CHEIA (100% VIEWPORT) -->
-  <div id="gameContainer" class="game-container">
-    <canvas id="gameCanvas"></canvas>
-
-    <!-- HUD SUPERIOR FLUTUANTE -->
-    <header class="hud-top">
-      <div class="score-cluster">
-        <div class="team-box home">
-          <span class="badge-color" id="hudHomeBadge" style="background:#2563eb;"></span>
-          <span id="hudHomeName">AZUL</span>
-          <strong id="scoreHome">0</strong>
-        </div>
-        <div class="clock-box">
-          <span id="matchClock">00'</span>
-          <small id="matchStatus">1º TEMPO</small>
-        </div>
-        <div class="team-box away">
-          <strong id="scoreAway">0</strong>
-          <span id="hudAwayName">VERMELHO</span>
-          <span class="badge-color" id="hudAwayBadge" style="background:#dc2626;"></span>
-        </div>
-      </div>
-
-      <div class="hud-right">
-        <button type="button" class="btn-hud btn-pause" id="btnPauseGame">❚❚ Pausa</button>
-      </div>
-    </header>
-
-    <!-- AVISO DE BOLA PARADA / FALTA / IMPEDIMENTO / GOL -->
-    <div id="kickoffHint" class="kickoff-hint">APERTE <strong>X</strong> PARA COBRAR</div>
-    <div id="eventBanner" class="event-banner">GOOOOL!</div>
-
-    <!-- CONTROLES FLUTUANTES: ANALÓGICO À ESQUERDA + BOTÕES EM "L" À DIREITA -->
-    <div class="controls-overlay">
-      <div class="joystick-zone" id="joystickZone">
-        <div class="joystick-base" id="joystickBase">
-          <div class="joystick-stick" id="joystickStick"></div>
-        </div>
-      </div>
-
-      <div class="keyboard-hint" id="keyboardHintText">
-        <strong>WASD / Setas:</strong> Mover • <strong>X:</strong> Passe / Pressão • <strong>C:</strong> Longo / Carrinho • <strong>V / Espaço:</strong> Chute / Trocar • <strong>P / ESC:</strong> Pausa
-      </div>
-
-      <!-- DISPOSIÇÃO EM "L" -->
-      <div class="action-buttons-L" id="actionButtonsGroup">
-        <button type="button" class="act-btn mode-atk-long pos-top-right" id="btnAction2">
-          <span id="txt-btn2">LONGO</span>
-          <small id="lbl-btn2">C</small>
-        </button>
-        <button type="button" class="act-btn mode-atk-pass pos-bottom-left" id="btnAction1">
-          <span id="txt-btn1">PASSE</span>
-          <small id="lbl-btn1">X</small>
-        </button>
-        <button type="button" class="act-btn mode-atk-shoot pos-bottom-right" id="btnAction3">
-          <span id="txt-btn3">CHUTE</span>
-          <small id="lbl-btn3">V</small>
-        </button>
-      </div>
-    </div>
-
-    <!-- MODAL DE PAUSA & SUBSTITUIÇÕES -->
-    <div id="pauseModal" class="modal-overlay">
-      <div class="modal-card">
-        <span class="ft-eyebrow">PARTIDA PAUSADA</span>
-        <h2>Menu da Partida</h2>
-
-        <div class="pause-tactics">
-          <span class="diff-label">TROCAR MENTALIDADE EM TEMPO REAL</span>
-          <div class="pill-group" id="inGameMentalityGroup">
-            <button type="button" class="pill-opt" data-ment="defensive">Defensiva</button>
-            <button type="button" class="pill-opt active" data-ment="balanced">Equilibrada</button>
-            <button type="button" class="pill-opt" data-ment="attacking">Ofensiva</button>
-          </div>
-        </div>
-
-        <div class="pause-actions">
-          <button type="button" class="btn-primary-full" id="btnResumeMatch">Continuar Partida</button>
-          <button type="button" class="btn-secondary-full" id="btnQuickSub">Substituir Cansados (<span id="subsLeftCount">3</span> restantes)</button>
-          <button type="button" class="btn-secondary-full" id="btnOpenSettingsFromPause">Ajustar Tamanho dos Botões & Teclas</button>
-          <button type="button" class="btn-secondary-full" id="btnRestartMatch">Reiniciar Partida</button>
-          <button type="button" class="btn-danger-full" id="btnQuitMatch">Sair da Partida (Hub do Clube)</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- MODAL DE AJUSTES (TAMANHO DOS BOTÕES/CURSOR & TECLAS) -->
-    <div id="keysModal" class="modal-overlay">
-      <div class="modal-card">
-        <span class="ft-eyebrow">PERSONALIZAR CONTROLES</span>
-        <h2>Tamanho e Teclas</h2>
-
-        <div class="slider-group">
-          <div class="slider-row">
-            <div class="slider-head">
-              <span>Tamanho dos Botões (L)</span>
-              <strong id="btnScaleVal">100%</strong>
+          <div class="keybind-list">
+            <div class="keybind-row">
+              <span>Passe / Pressão</span>
+              <button type="button" class="key-badge-btn" data-action="btn1" id="bind-btn1">X</button>
             </div>
-            <input type="range" id="btnScaleSlider" min="70" max="145" value="100" />
-          </div>
-
-          <div class="slider-row">
-            <div class="slider-head">
-              <span>Tamanho do Analógico (Cursor)</span>
-              <strong id="joyScaleVal">100%</strong>
+            <div class="keybind-row">
+              <span>Longo / Carrinho</span>
+              <button type="button" class="key-badge-btn" data-action="btn2" id="bind-btn2">C</button>
             </div>
-            <input type="range" id="joyScaleSlider" min="70" max="145" value="100" />
+            <div class="keybind-row">
+              <span>Chute / Trocar</span>
+              <button type="button" class="key-badge-btn" data-action="btn3" id="bind-btn3">V</button>
+            </div>
           </div>
-        </div>
 
-        <div class="keybind-list">
-          <div class="keybind-row">
-            <span>Passe / Pressão</span>
-            <button type="button" class="key-badge-btn" data-action="btn1" id="bind-btn1">X</button>
-          </div>
-          <div class="keybind-row">
-            <span>Longo / Carrinho</span>
-            <button type="button" class="key-badge-btn" data-action="btn2" id="bind-btn2">C</button>
-          </div>
-          <div class="keybind-row">
-            <span>Chute / Trocar</span>
-            <button type="button" class="key-badge-btn" data-action="btn3" id="bind-btn3">V</button>
-          </div>
+          <button type="button" class="btn-primary-full" id="btnCloseKeys">Salvar e Voltar</button>
+          <button type="button" class="btn-secondary-full" id="btnResetKeys">Restaurar Padrão</button>
         </div>
+      </div>
 
-        <button type="button" class="btn-primary-full" id="btnCloseKeys">Salvar e Voltar</button>
-        <button type="button" class="btn-secondary-full" id="btnResetKeys">Restaurar Padrão</button>
+      <!-- MODAL FIM DE PARTIDA -->
+      <div id="fullTimeModal" class="modal-overlay">
+        <div class="modal-card">
+          <span class="ft-eyebrow">FIM DE PARTIDA</span>
+          <h2 id="ftResultTitle">VITÓRIA!</h2>
+          <div class="ft-scoreboard">
+            <span id="ftHomeName">AZUL</span>
+            <strong id="ftFinalScore">0 - 0</strong>
+            <span id="ftAwayName">VERMELHO</span>
+          </div>
+          <div class="ft-rewards">
+            <div class="reward-row">
+              <span>Prêmio da Partida</span>
+              <strong id="ftMatchReward">+0</strong>
+            </div>
+            <div class="reward-row">
+              <span>Bônus por Gols</span>
+              <strong id="ftGoalReward">+0</strong>
+            </div>
+            <div class="reward-row">
+              <span>Bilheteria do Estádio</span>
+              <strong id="ftStadiumReward">+0</strong>
+            </div>
+            <div class="reward-row total">
+              <span>Saldo Atual do Clube</span>
+              <strong id="ftTotalCoins">0</strong>
+            </div>
+          </div>
+          <button type="button" class="btn-primary-full" id="btnNextMatch">Jogar Novamente</button>
+          <button type="button" class="btn-secondary-full" id="btnFtMenu">Voltar ao Hub do Clube</button>
+        </div>
       </div>
     </div>
 
-    <!-- MODAL FIM DE PARTIDA -->
-    <div id="fullTimeModal" class="modal-overlay">
-      <div class="modal-card">
-        <span class="ft-eyebrow">FIM DE PARTIDA</span>
-        <h2 id="ftResultTitle">VITÓRIA!</h2>
-        <div class="ft-scoreboard">
-          <span id="ftHomeName">AZUL</span>
-          <strong id="ftFinalScore">0 - 0</strong>
-          <span id="ftAwayName">VERMELHO</span>
-        </div>
-        <div class="ft-rewards">
-          <div class="reward-row">
-            <span>Prêmio da Partida</span>
-            <strong id="ftMatchReward">+0</strong>
-          </div>
-          <div class="reward-row">
-            <span>Bônus por Gols</span>
-            <strong id="ftGoalReward">+0</strong>
-          </div>
-          <div class="reward-row">
-            <span>Bilheteria do Estádio</span>
-            <strong id="ftStadiumReward">+0</strong>
-          </div>
-          <div class="reward-row total">
-            <span>Saldo Atual do Clube</span>
-            <strong id="ftTotalCoins">0</strong>
-          </div>
-        </div>
-        <button type="button" class="btn-primary-full" id="btnNextMatch">Jogar Novamente</button>
-        <button type="button" class="btn-secondary-full" id="btnFtMenu">Voltar ao Hub do Clube</button>
-      </div>
-    </div>
   </div>
 
-  <script src="game.js?v=10.0"></script>
+  <script src="game.js?v=11.0"></script>
 </body>
 </html>
