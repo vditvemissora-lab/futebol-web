@@ -3,378 +3,80 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dream Pitch Web — Etapa 2.2</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
-    }
-
-    body {
-      background: #0b1610;
-      color: #ffffff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      height: 100dvh;
-      width: 100vw;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* PLACAR SUPERIOR */
-    .hud-top {
-      height: 52px;
-      background: #111f18;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 14px;
-      flex-shrink: 0;
-    }
-
-    .coins-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(250, 204, 21, 0.14);
-      border: 1px solid rgba(250, 204, 21, 0.35);
-      color: #facc15;
-      padding: 4px 10px;
-      border-radius: 99px;
-      font-size: 0.82rem;
-      font-weight: 800;
-    }
-
-    .btn-keys-config {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #ffffff;
-      padding: 5px 11px;
-      border-radius: 8px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-keys-config:hover { background: rgba(255, 255, 255, 0.18); }
-
-    .score-cluster {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .team-box {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-weight: 700;
-      font-size: 0.85rem;
-      letter-spacing: 0.04em;
-    }
-
-    .team-box strong {
-      font-size: 1.25rem;
-      background: rgba(255, 255, 255, 0.08);
-      padding: 2px 9px;
-      border-radius: 6px;
-    }
-
-    .badge-color {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      border: 2px solid #fff;
-    }
-
-    .clock-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      background: #08100c;
-      padding: 2px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .clock-box span {
-      font-weight: 800;
-      font-size: 0.9rem;
-      font-variant-numeric: tabular-nums;
-      color: #facc15;
-    }
-
-    .clock-box small {
-      font-size: 0.56rem;
-      color: #9ca3af;
-      letter-spacing: 0.06em;
-    }
-
-    /* CAMPO */
-    .pitch-wrapper {
-      position: relative;
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 6px;
-      overflow: hidden;
-    }
-
-    canvas {
-      background: #1e6b38;
-      border-radius: 10px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-      max-width: 100%;
-      max-height: 100%;
-    }
-
-    .event-banner {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: clamp(1.8rem, 5vw, 3.6rem);
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      color: #facc15;
-      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.9);
-      background: rgba(0, 0, 0, 0.25);
-      opacity: 0;
-      pointer-events: none;
-      transform: scale(0.9);
-      transition: opacity 0.18s ease, transform 0.22s ease;
-    }
-
-    .event-banner.show {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    /* MODAIS (FIM DE PARTIDA E CONFIGURAR TECLAS) */
-    .modal-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(8, 16, 12, 0.88);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-
-    .modal-overlay.open { display: flex; }
-
-    .modal-card {
-      background: #13241b;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 18px;
-      padding: 22px;
-      max-width: 400px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-    }
-
-    .ft-eyebrow {
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      color: #9ca3af;
-    }
-
-    .modal-card h2 {
-      font-size: 1.65rem;
-      font-weight: 900;
-      color: #facc15;
-      margin: 4px 0 14px;
-    }
-
-    .ft-scoreboard {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      background: rgba(0, 0, 0, 0.35);
-      padding: 10px 16px;
-      border-radius: 12px;
-      margin-bottom: 16px;
-      font-weight: 700;
-    }
-
-    .ft-scoreboard strong { font-size: 1.5rem; color: #ffffff; }
-
-    .ft-rewards, .keybind-list {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 16px;
-      display: grid;
-      gap: 8px;
-      font-size: 0.86rem;
-    }
-
-    .reward-row, .keybind-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      color: #d1d5db;
-    }
-
-    .reward-row strong { color: #facc15; }
-    .reward-row.total {
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      padding-top: 8px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-
-    .key-badge-btn {
-      background: #0b1610;
-      border: 1px solid #facc15;
-      color: #facc15;
-      font-weight: 800;
-      padding: 5px 12px;
-      border-radius: 8px;
-      min-width: 76px;
-      cursor: pointer;
-    }
-
-    .key-badge-btn.listening {
-      background: #facc15;
-      color: #0b1610;
-    }
-
-    .btn-primary-full {
-      width: 100%;
-      background: linear-gradient(135deg, #facc15, #eab308);
-      color: #0b1610;
-      border: none;
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 0.92rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .btn-secondary-full {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-      border: none;
-      border-radius: 10px;
-      padding: 9px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      margin-top: 8px;
-      cursor: pointer;
-    }
-
-    /* CONTROLES INFERIORES */
-    .controls-bar {
-      height: 112px;
-      background: #0f1c15;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 14px;
-      flex-shrink: 0;
-      width: 100%;
-    }
-
-    .joystick-zone {
-      width: 92px;
-      height: 92px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .joystick-base {
-      width: 80px;
-      height: 80px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.07);
-      border: 2px solid rgba(255, 255, 255, 0.2);
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .joystick-stick {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.85);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-      transform: translate(0px, 0px);
-    }
-
-    .keyboard-hint {
-      font-size: 0.72rem;
-      color: #9ca3af;
-      text-align: center;
-      padding: 0 8px;
-      line-height: 1.4;
-    }
-
-    @media (max-width: 820px) { .keyboard-hint { display: none; } }
-
-    .action-buttons {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .act-btn {
-      width: 58px;
-      height: 58px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      color: #fff;
-      font-weight: 800;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-    }
-
-    .act-btn span { font-size: 0.62rem; letter-spacing: 0.02em; }
-    .act-btn small { font-size: 0.52rem; opacity: 0.9; margin-top: 2px; background: rgba(0,0,0,0.28); padding: 1px 5px; border-radius: 4px; }
-
-    .btn-tackle  { background: linear-gradient(145deg, #f59e0b, #b45309); }
-    .btn-pass    { background: linear-gradient(145deg, #2563eb, #1d4ed8); }
-    .btn-long    { background: linear-gradient(145deg, #10b981, #047857); }
-    .btn-shoot   { background: linear-gradient(145deg, #ef4444, #b91c1c); }
-
-    .act-btn:active { transform: scale(0.92); }
-  </style>
+  <title>Dream Pitch Web — Etapa 3</title>
+  <link rel="stylesheet" href="style.css?v=3.0" />
 </head>
 <body>
 
+  <!-- TELA INICIAL (ESCOLHA DE CORES E DIFICULDADE) -->
+  <section id="startScreen" class="start-overlay">
+    <div class="start-card">
+      <div class="start-header">
+        <span class="start-eyebrow">DREAM PITCH WEB</span>
+        <h1>Configurar Partida</h1>
+        <div class="coins-pill">
+          <span>MOEDAS DO CLUBE:</span>
+          <strong id="startCoins">0</strong>
+        </div>
+      </div>
+
+      <div class="setup-grid">
+        <!-- SEU TIME -->
+        <div class="setup-box">
+          <div class="setup-box-head">
+            <span>SEU TIME</span>
+            <strong id="homeTeamLabel">AZUL</strong>
+          </div>
+          <div class="color-swatches" id="homeSwatches"></div>
+        </div>
+
+        <!-- TIME ADVERSÁRIO -->
+        <div class="setup-box">
+          <div class="setup-box-head">
+            <span>ADVERSÁRIO</span>
+            <strong id="awayTeamLabel">VERMELHO</strong>
+          </div>
+          <div class="color-swatches" id="awaySwatches"></div>
+        </div>
+      </div>
+
+      <!-- DIFICULDADE -->
+      <div class="difficulty-section">
+        <span class="diff-label">DIFICULDADE DA IA</span>
+        <div class="diff-buttons" id="difficultyGroup">
+          <button type="button" class="diff-btn" data-diff="easy">
+            <strong>EASY</strong>
+            <small>Iniciante</small>
+          </button>
+          <button type="button" class="diff-btn active" data-diff="medium">
+            <strong>MEDIUM</strong>
+            <small>Equilibrado</small>
+          </button>
+          <button type="button" class="diff-btn" data-diff="hard">
+            <strong>HARD</strong>
+            <small>Profissional</small>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="btn-start-match" id="btnStartMatch">INICIAR PARTIDA</button>
+    </div>
+  </section>
+
+  <!-- PLACAR SUPERIOR -->
   <header class="hud-top">
-    <div class="coins-pill">
-      <span>MOEDAS:</span>
-      <strong id="clubCoins">0</strong>
+    <div class="hud-left">
+      <button type="button" class="btn-hud" id="btnBackMenu">Menu</button>
+      <div class="coins-pill">
+        <span>MOEDAS:</span>
+        <strong id="clubCoins">0</strong>
+      </div>
     </div>
 
     <div class="score-cluster">
       <div class="team-box home">
-        <span class="badge-color" style="background:#1d4ed8;"></span>
-        <span>AZUL</span>
+        <span class="badge-color" id="hudHomeBadge" style="background:#2563eb;"></span>
+        <span id="hudHomeName">AZUL</span>
         <strong id="scoreHome">0</strong>
       </div>
       <div class="clock-box">
@@ -383,14 +85,15 @@
       </div>
       <div class="team-box away">
         <strong id="scoreAway">0</strong>
-        <span>VERMELHO</span>
-        <span class="badge-color" style="background:#dc2626;"></span>
+        <span id="hudAwayName">VERMELHO</span>
+        <span class="badge-color" id="hudAwayBadge" style="background:#dc2626;"></span>
       </div>
     </div>
 
-    <button type="button" class="btn-keys-config" id="btnOpenKeys">Teclas</button>
+    <button type="button" class="btn-hud" id="btnOpenKeys">Teclas</button>
   </header>
 
+  <!-- CAMPO DE JOGO -->
   <main class="pitch-wrapper">
     <canvas id="gameCanvas"></canvas>
     <div id="eventBanner" class="event-banner">GOOOOL!</div>
@@ -433,9 +136,9 @@
         <span class="ft-eyebrow">FIM DE PARTIDA</span>
         <h2 id="ftResultTitle">VITÓRIA!</h2>
         <div class="ft-scoreboard">
-          <span>AZUL</span>
+          <span id="ftHomeName">AZUL</span>
           <strong id="ftFinalScore">0 - 0</strong>
-          <span>VERMELHO</span>
+          <span id="ftAwayName">VERMELHO</span>
         </div>
         <div class="ft-rewards">
           <div class="reward-row">
@@ -451,11 +154,13 @@
             <strong id="ftTotalCoins">0</strong>
           </div>
         </div>
-        <button type="button" class="btn-primary-full" id="btnNextMatch">Jogar Próxima Partida</button>
+        <button type="button" class="btn-primary-full" id="btnNextMatch">Jogar Novamente</button>
+        <button type="button" class="btn-secondary-full" id="btnFtMenu">Trocar Times / Dificuldade</button>
       </div>
     </div>
   </main>
 
+  <!-- CONTROLES INFERIORES -->
   <footer class="controls-bar">
     <div class="joystick-zone" id="joystickZone">
       <div class="joystick-base" id="joystickBase">
@@ -487,6 +192,6 @@
     </div>
   </footer>
 
-  <script src="game.js"></script>
+  <script src="game.js?v=3.0"></script>
 </body>
 </html>
