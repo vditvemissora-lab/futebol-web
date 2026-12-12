@@ -2,16 +2,43 @@ document.addEventListener("DOMContentLoaded", () => {
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
+  // Bloqueia pinch-zoom no Safari/Chrome mobile para jogar com dois dedos sem dar zoom acidental
+  document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+  document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
+  document.addEventListener("touchmove", (e) => {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
+
+  // Dimensões lógicas do gramado (campo amplo estilo estádio 11v11)
   const PITCH = {
-    w: 1120,
-    h: 680,
-    pad: 46,
-    goalH: 162,
-    goalDepth: 32
+    w: 1400,
+    h: 840,
+    pad: 60,
+    goalH: 184,
+    goalDepth: 36
   };
 
-  canvas.width = PITCH.w;
-  canvas.height = PITCH.h;
+  // Câmera responsiva que preenche 100% da tela e ajusta o zoom conforme a orientação (retrato/paisagem)
+  const camera = {
+    x: PITCH.w / 2,
+    y: PITCH.h / 2,
+    zoom: 1,
+    viewW: window.innerWidth,
+    viewH: window.innerHeight
+  };
+
+  function resizeViewport() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    camera.viewW = window.innerWidth;
+    camera.viewH = window.innerHeight;
+    canvas.width = Math.round(camera.viewW * dpr);
+    canvas.height = Math.round(camera.viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener("resize", resizeViewport);
+  window.addEventListener("orientationchange", () => setTimeout(resizeViewport, 120));
+  resizeViewport();
 
   let savedCoins = parseInt(localStorage.getItem("dls_web_coins") || "0", 10);
   function updateCoinsDisplay() {
@@ -32,36 +59,39 @@ document.addEventListener("DOMContentLoaded", () => {
     { id: "purple", name: "ROXO",     fill: "#7e22ce", stroke: "#ffffff", text: "#ffffff", gk: "#059669" }
   ];
 
-  // Goleiros calibrados para que os gols valham quando o jogador finalizar bem
+  // Ritmo realista de futebol de campo (cadência natural, sem corrida de futsal)
   const DIFFICULTIES = {
     easy: {
       label: "EASY",
       aiSpeedMult: 0.78,
-      aiPressRate: 0.68,
-      aiShotPower: 12.2,
-      aiStealChance: 0.025,
-      awayGkSpeed: 2.3,
+      aiPressRate: 0.65,
+      aiPassChance: 0.032,
+      aiShotPower: 10.5,
+      aiStealChance: 0.018,
+      awayGkSpeed: 1.6,
       awayGkSaveChance: 0.22,
       rewardMult: 0.8
     },
     medium: {
       label: "MEDIUM",
-      aiSpeedMult: 0.98,
-      aiPressRate: 0.88,
-      aiShotPower: 14.8,
-      aiStealChance: 0.055,
-      awayGkSpeed: 3.1,
-      awayGkSaveChance: 0.36,
+      aiSpeedMult: 0.94,
+      aiPressRate: 0.82,
+      aiPassChance: 0.045,
+      aiShotPower: 12.2,
+      aiStealChance: 0.036,
+      awayGkSpeed: 2.1,
+      awayGkSaveChance: 0.35,
       rewardMult: 1.0
     },
     hard: {
       label: "HARD",
-      aiSpeedMult: 1.14,
-      aiPressRate: 1.04,
-      aiShotPower: 17.0,
-      aiStealChance: 0.10,
-      awayGkSpeed: 3.9,
-      awayGkSaveChance: 0.50,
+      aiSpeedMult: 1.06,
+      aiPressRate: 0.96,
+      aiPassChance: 0.058,
+      aiShotPower: 13.8,
+      aiStealChance: 0.065,
+      awayGkSpeed: 2.6,
+      awayGkSaveChance: 0.48,
       rewardMult: 1.5
     }
   };
@@ -132,7 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let keybinds = { ...DEFAULT_KEYBINDS, ...JSON.parse(localStorage.getItem("dls_web_keybinds") || "{}") };
   let listeningAction = null;
-  let currentControlMode = "attack"; // "attack" | "defense"
+  let currentControlMode = "attack";
   let isPressingActive = false;
 
   function formatKeyLabel(code) {
@@ -169,7 +199,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const weHaveBall =
       (ball.owner && ball.owner.team === "home") ||
       (state.setPiece && state.setPiece.team === "home") ||
-      (!ball.owner && ball.lastTouchTeam === "home" && Math.hypot(ball.x - players[state.controlledIdx].x, ball.y - players[state.controlledIdx].y) < 55);
+      (!ball.owner && ball.lastTouchTeam === "home" && Math.hypot(ball.x - players[state.controlledIdx].x, ball.y - players[state.controlledIdx].y) < 60);
 
     const newMode = weHaveBall ? "attack" : "defense";
     if (newMode === currentControlMode) return;
@@ -232,9 +262,9 @@ document.addEventListener("DOMContentLoaded", () => {
     screen: "menu",
     scoreHome: 0,
     scoreAway: 0,
-    matchMinutes: 0, // 0 a 90 (cada tempo de 45 min dura 120s = 2 min reais)
+    matchMinutes: 0,
     half: 1,
-    setPiece: null, // { type: "kickoff"|"throwin"|"goalkick"|"corner", team: "home"|"away", takerId: number, x: number, y: number }
+    setPiece: null,
     pausedEvent: false,
     matchEnded: false,
     controlledIdx: 9
@@ -254,37 +284,38 @@ document.addEventListener("DOMContentLoaded", () => {
     ignoreTimer: 0
   };
 
+  // Velocidades naturais de campo grande (2.4 a 2.75 px/frame)
   function build11v11Roster() {
     const midY = PITCH.h / 2;
     const W = PITCH.w;
     const H = PITCH.h;
 
     const homePlayers = [
-      { id: 0,  team: "home", role: "gk",  homeX: 68,       homeY: midY,      baseSpeed: 3.6, number: 1 },
-      { id: 1,  team: "home", role: "def", homeX: 215,      homeY: H * 0.16,  baseSpeed: 4.1, number: 6 },
-      { id: 2,  team: "home", role: "def", homeX: 195,      homeY: H * 0.39,  baseSpeed: 3.9, number: 4 },
-      { id: 3,  team: "home", role: "def", homeX: 195,      homeY: H * 0.61,  baseSpeed: 3.9, number: 3 },
-      { id: 4,  team: "home", role: "def", homeX: 215,      homeY: H * 0.84,  baseSpeed: 4.1, number: 2 },
-      { id: 5,  team: "home", role: "mid", homeX: 355,      homeY: H * 0.28,  baseSpeed: 4.05, number: 8 },
-      { id: 6,  team: "home", role: "mid", homeX: 335,      homeY: midY,      baseSpeed: 4.00, number: 5 },
-      { id: 7,  team: "home", role: "mid", homeX: 355,      homeY: H * 0.72,  baseSpeed: 4.05, number: 10 },
-      { id: 8,  team: "home", role: "atk", homeX: 485,      homeY: H * 0.20,  baseSpeed: 4.25, number: 11 },
-      { id: 9,  team: "home", role: "atk", homeX: 500,      homeY: midY,      baseSpeed: 4.20, number: 9 },
-      { id: 10, team: "home", role: "atk", homeX: 485,      homeY: H * 0.80,  baseSpeed: 4.25, number: 7 }
+      { id: 0,  team: "home", role: "gk",  homeX: 90,       homeY: midY,      baseSpeed: 2.2,  number: 1 },
+      { id: 1,  team: "home", role: "def", homeX: 270,      homeY: H * 0.16,  baseSpeed: 2.6,  number: 6 },
+      { id: 2,  team: "home", role: "def", homeX: 245,      homeY: H * 0.39,  baseSpeed: 2.48, number: 4 },
+      { id: 3,  team: "home", role: "def", homeX: 245,      homeY: H * 0.61,  baseSpeed: 2.48, number: 3 },
+      { id: 4,  team: "home", role: "def", homeX: 270,      homeY: H * 0.84,  baseSpeed: 2.6,  number: 2 },
+      { id: 5,  team: "home", role: "mid", homeX: 445,      homeY: H * 0.26,  baseSpeed: 2.58, number: 8 },
+      { id: 6,  team: "home", role: "mid", homeX: 415,      homeY: midY,      baseSpeed: 2.52, number: 5 },
+      { id: 7,  team: "home", role: "mid", homeX: 445,      homeY: H * 0.74,  baseSpeed: 2.58, number: 10 },
+      { id: 8,  team: "home", role: "atk", homeX: 605,      homeY: H * 0.19,  baseSpeed: 2.72, number: 11 },
+      { id: 9,  team: "home", role: "atk", homeX: 625,      homeY: midY,      baseSpeed: 2.68, number: 9 },
+      { id: 10, team: "home", role: "atk", homeX: 605,      homeY: H * 0.81,  baseSpeed: 2.72, number: 7 }
     ];
 
     const awayPlayers = [
-      { id: 11, team: "away", role: "gk",  homeX: W - 68,   homeY: midY,      baseSpeed: 3.5, number: 1 },
-      { id: 12, team: "away", role: "def", homeX: W - 215,  homeY: H * 0.16,  baseSpeed: 3.7, number: 2 },
-      { id: 13, team: "away", role: "def", homeX: W - 195,  homeY: H * 0.39,  baseSpeed: 3.55, number: 3 },
-      { id: 14, team: "away", role: "def", homeX: W - 195,  homeY: H * 0.61,  baseSpeed: 3.55, number: 4 },
-      { id: 15, team: "away", role: "def", homeX: W - 215,  homeY: H * 0.84,  baseSpeed: 3.7, number: 6 },
-      { id: 16, team: "away", role: "mid", homeX: W - 355,  homeY: H * 0.28,  baseSpeed: 3.75, number: 10 },
-      { id: 17, team: "away", role: "mid", homeX: W - 335,  homeY: midY,      baseSpeed: 3.70, number: 5 },
-      { id: 18, team: "away", role: "mid", homeX: W - 355,  homeY: H * 0.72,  baseSpeed: 3.75, number: 8 },
-      { id: 19, team: "away", role: "atk", homeX: W - 485,  homeY: H * 0.20,  baseSpeed: 3.9, number: 7 },
-      { id: 20, team: "away", role: "atk", homeX: W - 500,  homeY: midY,      baseSpeed: 3.85, number: 9 },
-      { id: 21, team: "away", role: "atk", homeX: W - 485,  homeY: H * 0.80,  baseSpeed: 3.9, number: 11 }
+      { id: 11, team: "away", role: "gk",  homeX: W - 90,   homeY: midY,      baseSpeed: 2.1,  number: 1 },
+      { id: 12, team: "away", role: "def", homeX: W - 270,  homeY: H * 0.16,  baseSpeed: 2.42, number: 2 },
+      { id: 13, team: "away", role: "def", homeX: W - 245,  homeY: H * 0.39,  baseSpeed: 2.34, number: 3 },
+      { id: 14, team: "away", role: "def", homeX: W - 245,  homeY: H * 0.61,  baseSpeed: 2.34, number: 4 },
+      { id: 15, team: "away", role: "def", homeX: W - 270,  homeY: H * 0.84,  baseSpeed: 2.42, number: 6 },
+      { id: 16, team: "away", role: "mid", homeX: W - 445,  homeY: H * 0.26,  baseSpeed: 2.45, number: 10 },
+      { id: 17, team: "away", role: "mid", homeX: W - 415,  homeY: midY,      baseSpeed: 2.40, number: 5 },
+      { id: 18, team: "away", role: "mid", homeX: W - 445,  homeY: H * 0.74,  baseSpeed: 2.45, number: 8 },
+      { id: 19, team: "away", role: "atk", homeX: W - 605,  homeY: H * 0.19,  baseSpeed: 2.56, number: 7 },
+      { id: 20, team: "away", role: "atk", homeX: W - 625,  homeY: midY,      baseSpeed: 2.52, number: 9 },
+      { id: 21, team: "away", role: "atk", homeX: W - 605,  homeY: H * 0.81,  baseSpeed: 2.56, number: 11 }
     ];
 
     return [...homePlayers, ...awayPlayers].map(p => ({
@@ -294,6 +325,7 @@ document.addEventListener("DOMContentLoaded", () => {
       vx: 0,
       vy: 0,
       speed: p.baseSpeed,
+      holdTicks: 0,
       diveTimer: 0,
       slideTimer: 0,
       slideCooldown: 0,
@@ -310,6 +342,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("startScreen").classList.toggle("active", screenName === "menu");
     document.getElementById("loadingScreen").classList.toggle("active", screenName === "loading");
     document.getElementById("gameContainer").classList.toggle("active", screenName === "playing");
+    if (screenName === "playing") resizeViewport();
   }
 
   let isStarting = false;
@@ -326,23 +359,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const bar = document.getElementById("loadingBar");
     const txt = document.getElementById("loadingText");
-    bar.style.width = "15%";
+    bar.style.width = "20%";
     txt.textContent = "Preparando gramado e arbitragem...";
 
     setTimeout(() => {
-      bar.style.width = "60%";
+      bar.style.width = "65%";
       txt.textContent = `Escalando ${matchConfig.homeTeam.name} vs ${matchConfig.awayTeam.name} (11 vs 11)...`;
-    }, 280);
+    }, 260);
 
     setTimeout(() => {
       bar.style.width = "100%";
       txt.textContent = "Posicionando jogadores no meio-campo...";
-    }, 600);
+    }, 550);
 
     setTimeout(() => {
       isStarting = false;
       launchMatchIntoPitch();
-    }, 900);
+    }, 820);
   }
 
   function launchMatchIntoPitch() {
@@ -399,7 +432,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btnBackMenu").addEventListener("click", openStartMenu);
   document.getElementById("btnFtMenu").addEventListener("click", openStartMenu);
 
-  // ================= BOLAS PARADAS OBRIGATÓRIAS (SAÍDA, LATERAL, TIRO DE META, ESCANTEIO) =================
+  // ================= BOLAS PARADAS OBRIGATÓRIAS =================
   function beginSetPiece(type, team, x, y) {
     const diff = DIFFICULTIES[matchConfig.difficulty];
     ball.x = x;
@@ -422,6 +455,7 @@ document.addEventListener("DOMContentLoaded", () => {
         p.vx = 0;
         p.vy = 0;
         p.slideTimer = 0;
+        p.holdTicks = 0;
         p.dirX = p.team === "home" ? 1 : -1;
         p.dirY = 0;
         if (p.role === "gk") p.diveTimer = 0;
@@ -431,40 +465,39 @@ document.addEventListener("DOMContentLoaded", () => {
         taker = players[9];
         taker.x = PITCH.w / 2 - 12;
         taker.y = PITCH.h / 2;
-        players[7].x = PITCH.w / 2 - 42;
-        players[7].y = PITCH.h / 2 + 54;
+        players[7].x = PITCH.w / 2 - 48;
+        players[7].y = PITCH.h / 2 + 64;
         state.controlledIdx = 9;
       } else {
         taker = players[20];
         taker.x = PITCH.w / 2 + 12;
         taker.y = PITCH.h / 2;
+        players[18].x = PITCH.w / 2 + 48;
+        players[18].y = PITCH.h / 2 - 64;
         state.controlledIdx = 9;
       }
     } else if (type === "goalkick") {
-      // Goleiro coloca a bola na pequena área e sai jogando curto para o zagueiro
       taker = team === "home" ? players[0] : players[11];
-      taker.x = team === "home" ? PITCH.pad + 34 : PITCH.w - PITCH.pad - 34;
+      taker.x = team === "home" ? PITCH.pad + 38 : PITCH.w - PITCH.pad - 38;
       taker.y = PITCH.h / 2;
       taker.dirX = team === "home" ? 1 : -1;
       taker.dirY = 0;
       ball.x = taker.x + taker.dirX * 12;
       ball.y = taker.y;
 
-      // Posiciona os zagueiros abertos para receberem o tiro de meta
       if (team === "home") {
-        players[2].x = PITCH.pad + 145;
+        players[2].x = PITCH.pad + 175;
         players[2].y = PITCH.h * 0.34;
-        players[3].x = PITCH.pad + 145;
+        players[3].x = PITCH.pad + 175;
         players[3].y = PITCH.h * 0.66;
         state.controlledIdx = 2;
       } else {
-        players[13].x = PITCH.w - PITCH.pad - 145;
+        players[13].x = PITCH.w - PITCH.pad - 175;
         players[13].y = PITCH.h * 0.34;
-        players[14].x = PITCH.w - PITCH.pad - 145;
+        players[14].x = PITCH.w - PITCH.pad - 175;
         players[14].y = PITCH.h * 0.66;
       }
     } else if (type === "throwin") {
-      // Lateral obrigatório: jogador fica exatamente fora da linha lateral segurando a cobrança
       let bestDist = Infinity;
       players.forEach(p => {
         if (p.team !== team || p.role === "gk") return;
@@ -476,18 +509,17 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       const isTop = y <= PITCH.h / 2;
-      taker.x = Math.max(PITCH.pad + 28, Math.min(PITCH.w - PITCH.pad - 28, x));
+      taker.x = Math.max(PITCH.pad + 32, Math.min(PITCH.w - PITCH.pad - 32, x));
       taker.y = isTop ? PITCH.pad - 6 : PITCH.h - PITCH.pad + 6;
       taker.dirX = 0;
       taker.dirY = isTop ? 1 : -1;
       ball.x = taker.x;
       ball.y = isTop ? PITCH.pad + 4 : PITCH.h - PITCH.pad - 4;
 
-      // Aproxima um companheiro dentro de campo para receber o lateral
       const mate = players.find(p => p.team === team && p.role !== "gk" && p !== taker);
       if (mate) {
-        mate.x = Math.max(PITCH.pad + 55, Math.min(PITCH.w - PITCH.pad - 55, taker.x + (team === "home" ? 45 : -45)));
-        mate.y = isTop ? PITCH.pad + 78 : PITCH.h - PITCH.pad - 78;
+        mate.x = Math.max(PITCH.pad + 65, Math.min(PITCH.w - PITCH.pad - 65, taker.x + (team === "home" ? 55 : -55)));
+        mate.y = isTop ? PITCH.pad + 92 : PITCH.h - PITCH.pad - 92;
       }
 
       if (team === "home") state.controlledIdx = taker.id;
@@ -517,16 +549,15 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("matchStatus").textContent = `${statusMap[type]} • ${diff.label}`;
 
     if (team === "home") {
-      hintEl.innerHTML = `${statusMap[type]}: APERTE <strong>${formatKeyLabel(keybinds.btn1)}</strong> (PASSE) OU <strong>${formatKeyLabel(keybinds.btn2)}</strong> (LONGO) PARA COBRAR`;
+      hintEl.innerHTML = `${statusMap[type]}: APERTE <strong>${formatKeyLabel(keybinds.btn1)}</strong> PARA COBRAR`;
       hintEl.classList.add("show");
     } else {
       hintEl.classList.remove("show");
-      // IA cobra a bola parada automaticamente após 0.85s
       setTimeout(() => {
         if (state.setPiece && state.setPiece.team === "away" && state.screen === "playing") {
           executeSetPieceKick(taker, type, "away");
         }
-      }, 850);
+      }, 950);
     }
   }
 
@@ -537,40 +568,37 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("matchStatus").textContent = `${state.half}º TEMPO • ${diff.label}`;
 
     if (type === "goalkick") {
-      // Goleiro sai jogando curto tocando para o zagueiro mais livre
       const defenders = players.filter(p => p.team === team && p.role === "def");
       const targetDef = defenders[Math.floor(Math.random() * defenders.length)] || players.find(p => p.team === team && p !== taker);
       if (targetDef) {
         const ang = Math.atan2(targetDef.y - taker.y, targetDef.x - taker.x);
-        const pow = useLong ? 14.5 : 10.5;
-        launchBallFrom(taker, Math.cos(ang) * pow, Math.sin(ang) * pow, useLong ? 3.8 : 0.4, 24);
+        const pow = useLong ? 11.5 : 8.5;
+        launchBallFrom(taker, Math.cos(ang) * pow, Math.sin(ang) * pow, useLong ? 3.2 : 0.3, 28);
         if (team === "home") state.controlledIdx = targetDef.id;
       }
       return;
     }
 
-    // Para Saída de Bola, Lateral ou Escanteio: toca orientado para o companheiro mais próximo
-    const receiver = findBestPassTarget(taker, getInputVector(), useLong ? 460 : 320);
+    const receiver = findBestPassTarget(taker, team === "home" ? getInputVector() : { x: -1, y: (Math.random() - 0.5) }, useLong ? 500 : 380);
     if (receiver) {
       const ang = Math.atan2(receiver.y - taker.y, receiver.x - taker.x);
       const dist = Math.hypot(receiver.x - taker.x, receiver.y - taker.y);
       const pow = useLong
-        ? Math.min(16.0, Math.max(11.5, dist * 0.036))
-        : Math.min(13.0, Math.max(8.5, dist * 0.034));
-      launchBallFrom(taker, Math.cos(ang) * pow, Math.sin(ang) * pow, useLong ? 4.0 : 0.4, 22);
+        ? Math.min(12.8, Math.max(9.2, dist * 0.026))
+        : Math.min(10.5, Math.max(7.2, dist * 0.025));
+      launchBallFrom(taker, Math.cos(ang) * pow, Math.sin(ang) * pow, useLong ? 3.4 : 0.3, 24);
       if (team === "home") state.controlledIdx = receiver.id;
     } else {
       const dirX = team === "home" ? 1 : -1;
-      launchBallFrom(taker, dirX * 11, 0, 0.4, 22);
+      launchBallFrom(taker, dirX * 8.8, 0, 0.3, 24);
     }
 
-    // Se cobrou de fora da linha (lateral/escanteio), dá um passo para dentro de campo
-    taker.x = Math.max(PITCH.pad + 12, Math.min(PITCH.w - PITCH.pad - 12, taker.x));
-    taker.y = Math.max(PITCH.pad + 12, Math.min(PITCH.h - PITCH.pad - 12, taker.y));
+    taker.x = Math.max(PITCH.pad + 14, Math.min(PITCH.w - PITCH.pad - 14, taker.x));
+    taker.y = Math.max(PITCH.pad + 14, Math.min(PITCH.h - PITCH.pad - 14, taker.y));
   }
 
   // ================= PASSE ORIENTADO INTELIGENTE =================
-  function findBestPassTarget(passer, inputVec, maxRange = 360) {
+  function findBestPassTarget(passer, inputVec, maxRange = 430) {
     const aimX = Math.hypot(inputVec.x, inputVec.y) > 0.15 ? inputVec.x : passer.dirX;
     const aimY = Math.hypot(inputVec.x, inputVec.y) > 0.15 ? inputVec.y : passer.dirY;
     const aimLen = Math.hypot(aimX, aimY) || 1;
@@ -585,19 +613,17 @@ document.addEventListener("DOMContentLoaded", () => {
       const dx = mate.x - passer.x;
       const dy = mate.y - passer.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 24 || dist > maxRange) return;
+      if (dist < 30 || dist > maxRange) return;
 
       const dot = (dx / dist) * nx + (dy / dist) * ny;
-      // Prioriza fortemente quem está na direção apontada e mais próximo
       if (dot < -0.25) return;
-      const score = dot * 260 - dist * 0.48;
+      const score = dot * 280 - dist * 0.42;
       if (score > bestScore) {
         bestScore = score;
         bestMate = mate;
       }
     });
 
-    // Fallback: se não achou ninguém na direção, pega o companheiro de linha mais próximo
     if (!bestMate) {
       let minDist = Infinity;
       players.forEach(mate => {
@@ -698,7 +724,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const joyZone = document.getElementById("joystickZone");
   const joyStick = document.getElementById("joystickStick");
-  const maxJoyDist = 26;
+  const maxJoyDist = 28;
+  let joyTouchId = null;
 
   function updateJoystick(clientX, clientY) {
     const rect = joyZone.getBoundingClientRect();
@@ -717,19 +744,41 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   joyZone.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    joyTouchId = t.identifier;
     joy.active = true;
-    updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
-  });
+    updateJoystick(t.clientX, t.clientY);
+  }, { passive: false });
+
   joyZone.addEventListener("touchmove", (e) => {
+    e.preventDefault();
     if (!joy.active) return;
-    updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
-  });
-  joyZone.addEventListener("touchend", () => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) {
+        updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  function resetJoystick(e) {
+    if (e && e.changedTouches) {
+      let found = false;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === joyTouchId) found = true;
+      }
+      if (!found) return;
+    }
+    joyTouchId = null;
     joy.active = false;
     joy.x = 0;
     joy.y = 0;
     joyStick.style.transform = "translate(0px, 0px)";
-  });
+  }
+
+  joyZone.addEventListener("touchend", resetJoystick);
+  joyZone.addEventListener("touchcancel", resetJoystick);
 
   const btn1El = document.getElementById("btnAction1");
   btn1El.addEventListener("pointerdown", (e) => { e.preventDefault(); handleButton1Press(); });
@@ -755,9 +804,9 @@ document.addEventListener("DOMContentLoaded", () => {
     return { x: ix, y: iy };
   }
 
-  // ================= BANNER DE EVENTOS =================
+  // ================= BANNER DISCRETO APENAS PARA GOLS E INTERVALO =================
   let bannerTimeout = null;
-  function showEventBanner(text, duration = 1000, callback = null) {
+  function showEventBanner(text, duration = 1100, callback = null) {
     if (bannerTimeout) clearTimeout(bannerTimeout);
     state.pausedEvent = true;
     const banner = document.getElementById("eventBanner");
@@ -786,7 +835,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.controlledIdx = bestIdx;
   }
 
-  function launchBallFrom(kicker, vx, vy, vz = 0, ignoreFrames = 20) {
+  function launchBallFrom(kicker, vx, vy, vz = 0, ignoreFrames = 24) {
     ball.owner = null;
     ball.ignoreOwner = kicker;
     ball.ignoreTimer = ignoreFrames;
@@ -804,10 +853,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function canControlledKick() {
     const c = players[state.controlledIdx];
     if (ball.owner === c) return true;
-    return Math.hypot(ball.x - c.x, ball.y - c.y) <= 28 && ball.z < 18 && (!ball.owner || ball.owner.team === "home");
+    return Math.hypot(ball.x - c.x, ball.y - c.y) <= 30 && ball.z < 18 && (!ball.owner || ball.owner.team === "home");
   }
 
-  // ATAQUE 1: Passe Rasteiro Orientado para o jogador mais próximo
   function actionOrientedPass() {
     const controlled = players[state.controlledIdx];
     if (!canControlledKick()) {
@@ -815,56 +863,53 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const bestMate = findBestPassTarget(controlled, getInputVector(), 370);
+    const bestMate = findBestPassTarget(controlled, getInputVector(), 440);
     if (bestMate) {
-      const targetX = bestMate.x + bestMate.vx * 6;
-      const targetY = bestMate.y + bestMate.vy * 6;
+      const targetX = bestMate.x + bestMate.vx * 8;
+      const targetY = bestMate.y + bestMate.vy * 8;
       const angle = Math.atan2(targetY - controlled.y, targetX - controlled.x);
       const dist = Math.hypot(targetX - controlled.x, targetY - controlled.y);
-      const power = Math.min(13.8, Math.max(8.5, dist * 0.034));
-      launchBallFrom(controlled, Math.cos(angle) * power, Math.sin(angle) * power, 0.35, 18);
+      const power = Math.min(11.2, Math.max(7.0, dist * 0.025));
+      launchBallFrom(controlled, Math.cos(angle) * power, Math.sin(angle) * power, 0.25, 22);
       state.controlledIdx = bestMate.id;
     } else {
-      launchBallFrom(controlled, controlled.dirX * 11, controlled.dirY * 11, 0.35, 18);
+      launchBallFrom(controlled, controlled.dirX * 9.0, controlled.dirY * 9.0, 0.25, 22);
     }
   }
 
-  // ATAQUE 2: Passe Longo / Lançamento
   function actionLongPass() {
     const controlled = players[state.controlledIdx];
     if (!canControlledKick()) return;
 
-    const bestTarget = findBestPassTarget(controlled, getInputVector(), 560);
+    const bestTarget = findBestPassTarget(controlled, getInputVector(), 660);
     if (bestTarget && bestTarget !== controlled) {
-      const targetX = Math.min(PITCH.w - PITCH.pad - 35, bestTarget.x + 65);
+      const targetX = Math.min(PITCH.w - PITCH.pad - 40, bestTarget.x + 70);
       const targetY = bestTarget.y;
       const angle = Math.atan2(targetY - controlled.y, targetX - controlled.x);
       const dist = Math.hypot(targetX - controlled.x, targetY - controlled.y);
-      const power = Math.min(16.8, Math.max(12.0, dist * 0.035));
-      launchBallFrom(controlled, Math.cos(angle) * power, Math.sin(angle) * power, 4.3, 20);
+      const power = Math.min(13.8, Math.max(9.8, dist * 0.026));
+      launchBallFrom(controlled, Math.cos(angle) * power, Math.sin(angle) * power, 3.6, 24);
       state.controlledIdx = bestTarget.id;
     } else {
-      launchBallFrom(controlled, controlled.dirX * 15.5, controlled.dirY * 15.5, 4.3, 20);
+      launchBallFrom(controlled, controlled.dirX * 12.5, controlled.dirY * 12.5, 3.6, 24);
     }
   }
 
-  // ATAQUE 3: Chute ao Gol (calibrado para vencer o goleiro quando bem colocado)
   function actionShootGoal() {
     const controlled = players[state.controlledIdx];
     if (!canControlledKick()) return;
 
     const input = getInputVector();
-    const goalX = PITCH.w - PITCH.pad + 12;
+    const goalX = PITCH.w - PITCH.pad + 14;
     const aimOffsetY = Math.abs(input.y) > 0.1 ? input.y : controlled.dirY;
     const aimY = (PITCH.h / 2) + aimOffsetY * (PITCH.goalH * 0.44);
     const angle = Math.atan2(aimY - controlled.y, goalX - controlled.x);
-    launchBallFrom(controlled, Math.cos(angle) * 18.2, Math.sin(angle) * 18.2, 2.3, 22);
+    launchBallFrom(controlled, Math.cos(angle) * 14.5, Math.sin(angle) * 14.5, 2.0, 26);
   }
 
-  // DEFESA 1: Pressão / Bote em pé
   function actionDefensivePress() {
     const controlled = players[state.controlledIdx];
-    if (Math.hypot(ball.x - controlled.x, ball.y - controlled.y) > 130) {
+    if (Math.hypot(ball.x - controlled.x, ball.y - controlled.y) > 150) {
       switchToClosestHome();
     }
     const presser = players[state.controlledIdx];
@@ -878,12 +923,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // DEFESA 2: Carrinho (deslize no gramado com alcance maior)
   function actionSlideTackle() {
     const controlled = players[state.controlledIdx];
     if (controlled.slideCooldown > 0) return;
 
-    if (Math.hypot(ball.x - controlled.x, ball.y - controlled.y) > 120) {
+    if (Math.hypot(ball.x - controlled.x, ball.y - controlled.y) > 140) {
       switchToClosestHome();
     }
 
@@ -891,11 +935,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const ang = Math.atan2(ball.y - slider.y, ball.x - slider.x);
     slider.dirX = Math.cos(ang);
     slider.dirY = Math.sin(ang);
-    slider.slideTimer = 14;
-    slider.slideCooldown = 36;
+    slider.slideTimer = 15;
+    slider.slideCooldown = 42;
   }
 
-  // ================= REPOSIÇÕES & REGRAS =================
+  // ================= REPOSIÇÕES SEM POLUIÇÃO DE BANNER =================
   function handleBallOutOfBounds() {
     const goalTop = PITCH.h / 2 - PITCH.goalH / 2 - 4;
     const goalBot = PITCH.h / 2 + PITCH.goalH / 2 + 4;
@@ -904,34 +948,32 @@ document.addEventListener("DOMContentLoaded", () => {
     if (ball.x <= PITCH.pad && inGoalY) {
       state.scoreAway++;
       document.getElementById("scoreAway").textContent = state.scoreAway;
-      showEventBanner(`GOOOOL DO ${matchConfig.awayTeam.name}!`, 1400, () => beginSetPiece("kickoff", "home", PITCH.w / 2, PITCH.h / 2));
+      showEventBanner(`GOOOOL DO ${matchConfig.awayTeam.name}!`, 1300, () => beginSetPiece("kickoff", "home", PITCH.w / 2, PITCH.h / 2));
       return true;
     }
     if (ball.x >= PITCH.w - PITCH.pad && inGoalY) {
       state.scoreHome++;
       document.getElementById("scoreHome").textContent = state.scoreHome;
-      showEventBanner(`GOOOOL DO ${matchConfig.homeTeam.name}!`, 1400, () => beginSetPiece("kickoff", "away", PITCH.w / 2, PITCH.h / 2));
+      showEventBanner(`GOOOOL DO ${matchConfig.homeTeam.name}!`, 1300, () => beginSetPiece("kickoff", "away", PITCH.w / 2, PITCH.h / 2));
       return true;
     }
 
-    // Saiu pela lateral -> Cobrança de lateral obrigatória
+    // Saiu pela lateral -> vai direto para a cobrança sem travar a tela com banner gigante
     if (ball.y < PITCH.pad || ball.y > PITCH.h - PITCH.pad) {
       const throwTeam = ball.lastTouchTeam === "home" ? "away" : "home";
-      const teamLabel = throwTeam === "home" ? matchConfig.homeTeam.name : matchConfig.awayTeam.name;
-      const outX = Math.max(PITCH.pad + 28, Math.min(PITCH.w - PITCH.pad - 28, ball.x));
+      const outX = Math.max(PITCH.pad + 32, Math.min(PITCH.w - PITCH.pad - 32, ball.x));
       const outY = ball.y < PITCH.pad ? PITCH.pad : PITCH.h - PITCH.pad;
-
-      showEventBanner(`LATERAL (${teamLabel})`, 750, () => beginSetPiece("throwin", throwTeam, outX, outY));
+      beginSetPiece("throwin", throwTeam, outX, outY);
       return true;
     }
 
     // Saiu pela linha de fundo esquerda
     if (ball.x < PITCH.pad) {
       if (ball.lastTouchTeam === "away") {
-        showEventBanner("TIRO DE META", 750, () => beginSetPiece("goalkick", "home", PITCH.pad + 34, PITCH.h / 2));
+        beginSetPiece("goalkick", "home", PITCH.pad + 38, PITCH.h / 2);
       } else {
         const cornerY = ball.y < PITCH.h / 2 ? PITCH.pad : PITCH.h - PITCH.pad;
-        showEventBanner("ESCANTEIO", 750, () => beginSetPiece("corner", "away", PITCH.pad, cornerY));
+        beginSetPiece("corner", "away", PITCH.pad, cornerY);
       }
       return true;
     }
@@ -939,10 +981,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // Saiu pela linha de fundo direita
     if (ball.x > PITCH.w - PITCH.pad) {
       if (ball.lastTouchTeam === "home") {
-        showEventBanner("TIRO DE META", 750, () => beginSetPiece("goalkick", "away", PITCH.w - PITCH.pad - 34, PITCH.h / 2));
+        beginSetPiece("goalkick", "away", PITCH.w - PITCH.pad - 38, PITCH.h / 2);
       } else {
         const cornerY = ball.y < PITCH.h / 2 ? PITCH.pad : PITCH.h - PITCH.pad;
-        showEventBanner(`ESCANTEIO ${matchConfig.homeTeam.name}`, 750, () => beginSetPiece("corner", "home", PITCH.w - PITCH.pad, cornerY));
+        beginSetPiece("corner", "home", PITCH.w - PITCH.pad, cornerY);
       }
       return true;
     }
@@ -981,13 +1023,51 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("fullTimeModal").classList.add("open");
   }
 
+  // ================= CÂMERA DINÂMICA (RETRATO & PAISAGEM) =================
+  function updateCamera() {
+    const isPortrait = camera.viewH > camera.viewW;
+
+    if (isPortrait) {
+      // Modo Retrato (em pé): zoom maior focado na bola para visualizar os atletas com nitidez
+      const targetZoom = Math.max(0.68, Math.min(1.05, camera.viewW / 620));
+      camera.zoom += (targetZoom - camera.zoom) * 0.1;
+    } else {
+      // Modo Paisagem (deitado / notebook): preenche a tela inteira adaptando à proporção
+      const fitZoomX = camera.viewW / (PITCH.w * 0.86);
+      const fitZoomY = camera.viewH / (PITCH.h * 0.96);
+      const targetZoom = Math.max(fitZoomX, fitZoomY);
+      camera.zoom += (targetZoom - camera.zoom) * 0.1;
+    }
+
+    const halfW = (camera.viewW / 2) / camera.zoom;
+    const halfH = (camera.viewH / 2) / camera.zoom;
+
+    let desiredX = ball.x;
+    let desiredY = ball.y;
+
+    if (halfW * 2 >= PITCH.w) {
+      desiredX = PITCH.w / 2;
+    } else {
+      desiredX = Math.max(halfW, Math.min(PITCH.w - halfW, desiredX));
+    }
+
+    if (halfH * 2 >= PITCH.h) {
+      desiredY = PITCH.h / 2;
+    } else {
+      desiredY = Math.max(halfH, Math.min(PITCH.h - halfH, desiredY));
+    }
+
+    camera.x += (desiredX - camera.x) * 0.12;
+    camera.y += (desiredY - camera.y) * 0.12;
+  }
+
   // ================= LOOP PRINCIPAL (60 FPS) =================
   function update() {
     if (state.screen !== "playing" || state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
 
     syncActionButtonsMode();
+    updateCamera();
 
-    // Durante bola parada (saída de bola, lateral, tiro de meta, escanteio), o relógio para até a cobrança
     if (state.setPiece) {
       return;
     }
@@ -999,14 +1079,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (ball.ignoreTimer === 0) ball.ignoreOwner = null;
     }
 
-    // Relógio estilo videogame: cada tempo de 45' dura exatamente 2 minutos reais (120 segundos = 7200 frames a 60fps)
-    state.matchMinutes += 45 / (120 * 60);
+    // Relógio cadenciado: 45 minutos do jogo duram 180 segundos reais (3 min cada tempo)
+    state.matchMinutes += 45 / (180 * 60);
     const displayMin = Math.min(90, Math.floor(state.matchMinutes));
     document.getElementById("matchClock").textContent = `${displayMin.toString().padStart(2, "0")}'`;
 
     if (state.half === 1 && displayMin >= 45) {
       state.half = 2;
-      showEventBanner("INTERVALO • 2º TEMPO", 1200, () => beginSetPiece("kickoff", "away", PITCH.w / 2, PITCH.h / 2));
+      showEventBanner("INTERVALO • 2º TEMPO", 1100, () => beginSetPiece("kickoff", "away", PITCH.w / 2, PITCH.h / 2));
       return;
     }
 
@@ -1028,14 +1108,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (p.slideTimer > 0) {
         p.slideTimer--;
-        moveX = p.dirX * 1.95;
-        moveY = p.dirY * 1.95;
+        moveX = p.dirX * 1.85;
+        moveY = p.dirY * 1.85;
       } else if (p.team === "home" && idx === state.controlledIdx && ball.owner?.role !== "gk") {
         if (isPressingActive && currentControlMode === "defense") {
-          // Botão PRESSÃO segurado: persegue o portador da bola automaticamente
           const ang = Math.atan2(ball.y - p.y, ball.x - p.x);
-          moveX = Math.cos(ang) * 1.08;
-          moveY = Math.sin(ang) * 1.08;
+          moveX = Math.cos(ang) * 1.05;
+          moveY = Math.sin(ang) * 1.05;
         } else {
           moveX = input.x;
           moveY = input.y;
@@ -1044,28 +1123,26 @@ document.addEventListener("DOMContentLoaded", () => {
         if (p.diveTimer > 0) p.diveTimer--;
 
         if (ball.owner === p) {
-          // Goleiro com a bola nos pés sai tocando curto para o zagueiro
           const defs = players.filter(m => m.team === p.team && m.role === "def");
           const targetDef = defs[Math.floor(Math.random() * defs.length)];
           if (targetDef) {
             const ang = Math.atan2(targetDef.y - p.y, targetDef.x - p.x);
-            launchBallFrom(p, Math.cos(ang) * 11, Math.sin(ang) * 11, 0.4, 30);
+            launchBallFrom(p, Math.cos(ang) * 8.8, Math.sin(ang) * 8.8, 0.3, 30);
             if (p.team === "home") state.controlledIdx = targetDef.id;
           }
         } else {
-          // Goleiro acompanha a bola na linha do gol com velocidade realista (não fecha 100% do ângulo)
           let desiredY = PITCH.h / 2 + (ball.y - PITCH.h / 2) * 0.55;
-          const minY = PITCH.h / 2 - PITCH.goalH / 2 + 18;
-          const maxY = PITCH.h / 2 + PITCH.goalH / 2 - 18;
+          const minY = PITCH.h / 2 - PITCH.goalH / 2 + 20;
+          const maxY = PITCH.h / 2 + PITCH.goalH / 2 - 20;
           const clampedY = Math.max(minY, Math.min(maxY, desiredY));
           const dy = clampedY - p.y;
 
           if (Math.abs(dy) > 4) {
-            moveY = Math.sign(dy) * Math.min(0.85, Math.abs(dy) / 16);
+            moveY = Math.sign(dy) * Math.min(0.85, Math.abs(dy) / 18);
           }
 
-          if (!ball.owner && Math.abs(ball.x - p.x) < 85 && Math.abs(dy) > 16 && p.diveTimer === 0) {
-            p.diveTimer = 14;
+          if (!ball.owner && Math.abs(ball.x - p.x) < 95 && Math.abs(dy) > 18 && p.diveTimer === 0) {
+            p.diveTimer = 16;
           }
         }
       } else {
@@ -1073,26 +1150,36 @@ document.addEventListener("DOMContentLoaded", () => {
         const attackDir = isHome ? 1 : -1;
 
         if (ball.owner === p) {
+          p.holdTicks++;
           const targetGoalX = isHome ? PITCH.w - PITCH.pad : PITCH.pad;
-          const targetGoalY = PITCH.h / 2 + Math.sin(state.matchMinutes * 0.25 + p.id) * 50;
-          const ang = Math.atan2(targetGoalY - p.y, targetGoalX - p.x);
+          const distToGoal = Math.abs(targetGoalX - p.x);
+
+          // Avança buscando espaço aberto pelas pontas ou pelo centro
+          const laneY = p.homeY + Math.sin(state.matchMinutes * 0.2 + p.id) * 45;
+          const ang = Math.atan2(laneY - p.y, targetGoalX - p.x);
           moveX = Math.cos(ang);
           moveY = Math.sin(ang);
 
-          const shootDist = !isHome && matchConfig.difficulty === "hard" ? 280 : 240;
-          const shotPow = isHome ? 16.5 : diff.aiShotPower;
-          if (Math.abs(targetGoalX - p.x) < shootDist && Math.random() < 0.045) {
-            const shotAng = Math.atan2((PITCH.h / 2 + (Math.random() - 0.5) * 110) - p.y, targetGoalX - p.x);
-            launchBallFrom(p, Math.cos(shotAng) * shotPow, Math.sin(shotAng) * shotPow, 2.2, 22);
-          } else if (Math.random() < 0.02) {
-            const mate = findBestPassTarget(p, { x: attackDir, y: 0 }, 340);
+          // 1. Chuta quando entra na zona de finalização
+          if (distToGoal < 260 && p.holdTicks > 25 && Math.random() < 0.04) {
+            p.holdTicks = 0;
+            const shotPow = isHome ? 13.5 : diff.aiShotPower;
+            const shotAng = Math.atan2((PITCH.h / 2 + (Math.random() - 0.5) * 125) - p.y, targetGoalX - p.x);
+            launchBallFrom(p, Math.cos(shotAng) * shotPow, Math.sin(shotAng) * shotPow, 1.8, 25);
+          }
+          // 2. Adversário (e companheiros automáticos) trocam passes reais com frequência!
+          else if (p.holdTicks > 35 && Math.random() < (isHome ? 0.035 : diff.aiPassChance)) {
+            const mate = findBestPassTarget(p, { x: attackDir, y: (Math.random() - 0.5) * 1.4 }, 460);
             if (mate) {
+              p.holdTicks = 0;
               const passAng = Math.atan2(mate.y - p.y, mate.x - p.x);
-              launchBallFrom(p, Math.cos(passAng) * 11.5, Math.sin(passAng) * 11.5, 0.4, 20);
+              const d = Math.hypot(mate.x - p.x, mate.y - p.y);
+              const pow = Math.min(10.8, Math.max(7.2, d * 0.025));
+              launchBallFrom(p, Math.cos(passAng) * pow, Math.sin(passAng) * pow, 0.25, 24);
             }
           }
         } else {
-          // Estabilidade tática: apenas o marcador mais próximo pressiona; os outros 10 guardam posição na formação 4-3-3
+          p.holdTicks = 0;
           const myDist = Math.hypot(ball.x - p.x, ball.y - p.y);
           let closerCount = 0;
           players.forEach(other => {
@@ -1102,26 +1189,26 @@ document.addEventListener("DOMContentLoaded", () => {
           });
 
           const teamHasBall = ball.owner && ball.owner.team === p.team;
-          const pressFactor = isHome ? 0.92 : diff.aiPressRate;
+          const pressFactor = isHome ? 0.90 : diff.aiPressRate;
 
-          if (!teamHasBall && closerCount === 0 && myDist < 290) {
+          if (!teamHasBall && closerCount === 0 && myDist < 340) {
             const ang = Math.atan2(ball.y - p.y, ball.x - p.x);
             moveX = Math.cos(ang) * pressFactor;
             moveY = Math.sin(ang) * pressFactor;
           } else {
-            // Âncora de formação estável: cada setor (def, mid, atk) mantém sua linha no campo
-            const sectorShift = p.role === "atk" ? 85 : (p.role === "mid" ? 45 : 18);
-            const ballInfluenceX = (ball.x - PITCH.w / 2) * 0.34;
-            const ballInfluenceY = (ball.y - PITCH.h / 2) * 0.24;
-            const rawX = p.homeX + ballInfluenceX + (teamHasBall ? attackDir * sectorShift : -attackDir * 22);
+            // Estabilidade de formação 4-3-3 bem distribuída no campo
+            const sectorShift = p.role === "atk" ? 110 : (p.role === "mid" ? 55 : 22);
+            const ballInfluenceX = (ball.x - PITCH.w / 2) * 0.36;
+            const ballInfluenceY = (ball.y - PITCH.h / 2) * 0.28;
+            const rawX = p.homeX + ballInfluenceX + (teamHasBall ? attackDir * sectorShift : -attackDir * 25);
             const rawY = p.homeY + ballInfluenceY;
 
-            const targetX = Math.max(PITCH.pad + 46, Math.min(PITCH.w - PITCH.pad - 46, rawX));
-            const targetY = Math.max(PITCH.pad + 26, Math.min(PITCH.h - PITCH.pad - 26, rawY));
+            const targetX = Math.max(PITCH.pad + 52, Math.min(PITCH.w - PITCH.pad - 52, rawX));
+            const targetY = Math.max(PITCH.pad + 32, Math.min(PITCH.h - PITCH.pad - 32, rawY));
             const dx = targetX - p.x;
             const dy = targetY - p.y;
             const d = Math.hypot(dx, dy);
-            if (d > 8) {
+            if (d > 10) {
               moveX = (dx / d) * 0.78;
               moveY = (dy / d) * 0.78;
             }
@@ -1140,7 +1227,6 @@ document.addEventListener("DOMContentLoaded", () => {
         p.dirY = moveY / len;
       }
 
-      // Mantém jogadores dentro das linhas durante bola rolando (ninguém sai driblando pela lateral)
       p.x = Math.max(PITCH.pad + 6, Math.min(PITCH.w - PITCH.pad - 6, p.x));
       p.y = Math.max(PITCH.pad + 6, Math.min(PITCH.h - PITCH.pad - 6, p.y));
 
@@ -1153,15 +1239,13 @@ document.addEventListener("DOMContentLoaded", () => {
       if (distToBall < reachRadius && ball.z < catchHeight) {
         if (!ball.owner) {
           const ballSpeed = Math.hypot(ball.vx, ball.vy);
-          const saveChance = p.team === "home" ? 0.42 : diff.awayGkSaveChance;
+          const saveChance = p.team === "home" ? 0.40 : diff.awayGkSaveChance;
 
-          if (p.role === "gk" && ballSpeed > 13.5) {
+          if (p.role === "gk" && ballSpeed > 10.8) {
             if (Math.random() < saveChance) {
               const deflectDirX = p.team === "home" ? 1 : -1;
-              launchBallFrom(p, deflectDirX * 5.0, (Math.random() < 0.5 ? -1 : 1) * 9.0, 2.0, 25);
-              showEventBanner("DEFESA DO GOLEIRO!", 600);
+              launchBallFrom(p, deflectDirX * 4.5, (Math.random() < 0.5 ? -1 : 1) * 7.5, 1.8, 28);
             }
-            // Se não caiu na chance de defesa, a bola passa pelo goleiro e entra no gol!
           } else {
             ball.owner = p;
             ball.lastTouchTeam = p.team;
@@ -1170,7 +1254,7 @@ document.addEventListener("DOMContentLoaded", () => {
             syncActionButtonsMode();
           }
         } else if (ball.owner.team !== p.team && ball.owner.role !== "gk") {
-          const stealProb = p.slideTimer > 0 ? 0.45 : (p.team === "away" ? diff.aiStealChance : (isPressingActive ? 0.16 : 0.06));
+          const stealProb = p.slideTimer > 0 ? 0.42 : (p.team === "away" ? diff.aiStealChance : (isPressingActive ? 0.14 : 0.045));
           if (Math.random() < stealProb) {
             ball.owner = p;
             ball.lastTouchTeam = p.team;
@@ -1186,7 +1270,6 @@ document.addEventListener("DOMContentLoaded", () => {
       ball.z = 0;
       ball.lastTouchTeam = ball.owner.team;
 
-      // Garante que o jogador com a bola nunca ultrapasse a linha lateral nem a linha de fundo driblando
       ball.x = Math.max(PITCH.pad + 4, Math.min(PITCH.w - PITCH.pad - 4, ball.x));
       ball.y = Math.max(PITCH.pad + 4, Math.min(PITCH.h - PITCH.pad - 4, ball.y));
     } else {
@@ -1195,7 +1278,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ball.z = Math.max(0, ball.z + ball.vz);
 
       if (ball.z > 0) {
-        ball.vz -= 0.28;
+        ball.vz -= 0.22;
       } else {
         ball.vz = 0;
         ball.vx *= 0.968;
@@ -1206,16 +1289,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // ================= DESENHO =================
+  // ================= DESENHO COM CÂMERA RESPONSIVA =================
   function drawPitch() {
-    const stripeW = (PITCH.w - PITCH.pad * 2) / 12;
-    for (let i = 0; i < 12; i++) {
-      ctx.fillStyle = i % 2 === 0 ? "#1f753c" : "#1b6935";
+    // Gramado externo além das linhas para preencher qualquer proporção de tela sem faixas pretas
+    ctx.fillStyle = "#165c2f";
+    ctx.fillRect(-400, -400, PITCH.w + 800, PITCH.h + 800);
+
+    const stripeW = (PITCH.w - PITCH.pad * 2) / 14;
+    for (let i = 0; i < 14; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#1f7a3f" : "#1b6e38";
       ctx.fillRect(PITCH.pad + i * stripeW, PITCH.pad, stripeW, PITCH.h - PITCH.pad * 2);
     }
 
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 2.6;
     ctx.strokeRect(PITCH.pad, PITCH.pad, PITCH.w - PITCH.pad * 2, PITCH.h - PITCH.pad * 2);
 
     ctx.beginPath();
@@ -1224,25 +1311,25 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(PITCH.w / 2, PITCH.h / 2, 82, 0, Math.PI * 2);
+    ctx.arc(PITCH.w / 2, PITCH.h / 2, 95, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(PITCH.w / 2, PITCH.h / 2, 4, 0, Math.PI * 2);
+    ctx.arc(PITCH.w / 2, PITCH.h / 2, 4.5, 0, Math.PI * 2);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
 
-    const areaW = 145;
-    const areaH = 310;
+    const areaW = 175;
+    const areaH = 360;
     ctx.strokeRect(PITCH.pad, PITCH.h / 2 - areaH / 2, areaW, areaH);
     ctx.strokeRect(PITCH.w - PITCH.pad - areaW, PITCH.h / 2 - areaH / 2, areaW, areaH);
 
-    const sixW = 54;
-    const sixH = 176;
+    const sixW = 64;
+    const sixH = 200;
     ctx.strokeRect(PITCH.pad, PITCH.h / 2 - sixH / 2, sixW, sixH);
     ctx.strokeRect(PITCH.w - PITCH.pad - sixW, PITCH.h / 2 - sixH / 2, sixW, sixH);
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 3;
     ctx.fillRect(PITCH.pad - PITCH.goalDepth, PITCH.h / 2 - PITCH.goalH / 2, PITCH.goalDepth, PITCH.goalH);
@@ -1252,15 +1339,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function drawPlayersAndBall() {
-    // Indicador visual do receptor do passe orientado quando o usuário está com a bola
     const controlled = players[state.controlledIdx];
     if (controlled && (ball.owner === controlled || (state.setPiece && state.setPiece.team === "home"))) {
-      const target = findBestPassTarget(controlled, getInputVector(), 370);
+      const target = findBestPassTarget(controlled, getInputVector(), 440);
       if (target) {
         ctx.beginPath();
-        ctx.arc(target.x, target.y, 17, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
-        ctx.lineWidth = 2;
+        ctx.arc(target.x, target.y, 18, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.78)";
+        ctx.lineWidth = 2.2;
         ctx.setLineDash([4, 4]);
         ctx.stroke();
         ctx.setLineDash([]);
@@ -1273,10 +1359,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const isControlled = p.id === state.controlledIdx;
       const teamStyle = p.team === "home" ? matchConfig.homeTeam : matchConfig.awayTeam;
 
-      // Rastro do carrinho no gramado
       if (p.slideTimer > 0) {
         ctx.beginPath();
-        ctx.moveTo(p.x - p.dirX * 24, p.y - p.dirY * 24 + 5);
+        ctx.moveTo(p.x - p.dirX * 26, p.y - p.dirY * 26 + 5);
         ctx.lineTo(p.x, p.y + 5);
         ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
         ctx.lineWidth = 6;
@@ -1285,14 +1370,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (isControlled) {
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y + 7, 16, 8, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y + 7, 17, 8.5, 0, 0, Math.PI * 2);
         ctx.strokeStyle = "#facc15";
         ctx.lineWidth = 2.8;
         ctx.stroke();
       }
 
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 7, 10.5, 5.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(p.x, p.y + 7, 11, 5.5, 0, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
       ctx.fill();
 
@@ -1300,9 +1385,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const isDiving = p.role === "gk" && p.diveTimer > 0;
       ctx.beginPath();
       if (isSliding || isDiving) {
-        ctx.ellipse(p.x, p.y - 1, 16, 8, Math.atan2(p.dirY, p.dirX), 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y - 1, 16.5, 8.5, Math.atan2(p.dirY, p.dirX), 0, Math.PI * 2);
       } else {
-        ctx.arc(p.x, p.y - 2, 11.5, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y - 2, 12, 0, Math.PI * 2);
       }
       ctx.fillStyle = p.role === "gk" ? teamStyle.gk : teamStyle.fill;
       ctx.fill();
@@ -1311,7 +1396,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.stroke();
 
       ctx.fillStyle = p.role === "gk" ? "#ffffff" : teamStyle.text;
-      ctx.font = "bold 10px sans-serif";
+      ctx.font = "bold 10.5px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(p.number, p.x, p.y - 2);
@@ -1334,10 +1419,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function loop() {
     if (state.screen === "playing") {
-      ctx.clearRect(0, 0, PITCH.w, PITCH.h);
+      ctx.clearRect(0, 0, camera.viewW, camera.viewH);
       update();
+
+      ctx.save();
+      ctx.translate(camera.viewW / 2, camera.viewH / 2);
+      ctx.scale(camera.zoom, camera.zoom);
+      ctx.translate(-camera.x, -camera.y);
+
       drawPitch();
       drawPlayersAndBall();
+
+      ctx.restore();
     }
     requestAnimationFrame(loop);
   }
