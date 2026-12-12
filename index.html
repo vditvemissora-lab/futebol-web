@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Dream Pitch Web — 11v11</title>
-  <link rel="stylesheet" href="style.css?v=6.0" />
+  <link rel="stylesheet" href="style.css?v=7.0" />
 </head>
 <body>
 
@@ -113,14 +113,14 @@
         </div>
       </div>
 
-      <button type="button" class="btn-hud" id="btnOpenKeys">Teclas</button>
+      <button type="button" class="btn-hud" id="btnOpenKeys">Ajustes</button>
     </header>
 
     <!-- AVISO DISCRETO DE BOLA PARADA / GOL -->
     <div id="kickoffHint" class="kickoff-hint">APERTE <strong>X</strong> (PASSE) PARA COBRAR</div>
     <div id="eventBanner" class="event-banner">GOOOOL!</div>
 
-    <!-- CONTROLES FLUTUANTES (ADAPTAM AO GIRAR A TELA) -->
+    <!-- CONTROLES FLUTUANTES: ANALÓGICO À ESQUERDA + BOTÕES EM "L" À DIREITA -->
     <div class="controls-overlay">
       <div class="joystick-zone" id="joystickZone">
         <div class="joystick-base" id="joystickBase">
@@ -129,46 +129,67 @@
       </div>
 
       <div class="keyboard-hint" id="keyboardHintText">
-        <strong>Setas / WASD:</strong> Mover • <strong>X:</strong> Passe / Pressão • <strong>C:</strong> Longo / Carrinho • <strong>V / Espaço:</strong> Chute / Trocar
+        <strong>Setas / WASD:</strong> Mover • <strong>X (Segurar = Força):</strong> Passe / Pressão • <strong>C:</strong> Longo / Carrinho • <strong>V (Segurar = Força):</strong> Chute / Trocar
       </div>
 
-      <div class="action-buttons" id="actionButtonsGroup">
-        <button type="button" class="act-btn mode-atk-pass" id="btnAction1">
-          <span id="txt-btn1">PASSE</span>
-          <small id="lbl-btn1">X</small>
-        </button>
-        <button type="button" class="act-btn mode-atk-long" id="btnAction2">
+      <!-- DISPOSIÇÃO EM "L": LONGO EM CIMA DO CHUTE; PASSE EMBAIXO À ESQUERDA; CHUTE EMBAIXO À DIREITA -->
+      <div class="action-buttons-L" id="actionButtonsGroup">
+        <button type="button" class="act-btn mode-atk-long pos-top-right" id="btnAction2">
           <span id="txt-btn2">LONGO</span>
           <small id="lbl-btn2">C</small>
         </button>
-        <button type="button" class="act-btn mode-atk-shoot" id="btnAction3">
+        <button type="button" class="act-btn mode-atk-pass pos-bottom-left" id="btnAction1">
+          <span id="txt-btn1">PASSE</span>
+          <small id="lbl-btn1">X</small>
+        </button>
+        <button type="button" class="act-btn mode-atk-shoot pos-bottom-right" id="btnAction3">
           <span id="txt-btn3">CHUTE</span>
           <small id="lbl-btn3">V</small>
         </button>
       </div>
     </div>
 
-    <!-- MODAL DE CONFIGURAÇÃO DE TECLAS -->
+    <!-- MODAL DE AJUSTES (TAMANHO DOS BOTÕES/CURSOR & TECLAS) -->
     <div id="keysModal" class="modal-overlay">
       <div class="modal-card">
-        <span class="ft-eyebrow">CONTROLES (3 BOTÕES DINÂMICOS)</span>
-        <h2>Configurar Teclas</h2>
+        <span class="ft-eyebrow">PERSONALIZAR CONTROLES</span>
+        <h2>Tamanho e Teclas</h2>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Tamanho dos Botões (L)</span>
+              <strong id="btnScaleVal">100%</strong>
+            </div>
+            <input type="range" id="btnScaleSlider" min="70" max="145" value="100" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Tamanho do Analógico (Cursor)</span>
+              <strong id="joyScaleVal">100%</strong>
+            </div>
+            <input type="range" id="joyScaleSlider" min="70" max="145" value="100" />
+          </div>
+        </div>
+
         <div class="keybind-list">
           <div class="keybind-row">
-            <span>Botão 1: Passe / Pressão</span>
+            <span>Passe / Pressão</span>
             <button type="button" class="key-badge-btn" data-action="btn1" id="bind-btn1">X</button>
           </div>
           <div class="keybind-row">
-            <span>Botão 2: Longo / Carrinho</span>
+            <span>Longo / Carrinho</span>
             <button type="button" class="key-badge-btn" data-action="btn2" id="bind-btn2">C</button>
           </div>
           <div class="keybind-row">
-            <span>Botão 3: Chute / Trocar</span>
-            <button type="button" class="key-badge-btn" data-action="btn3" id="bind-btn3">V</small></button>
+            <span>Chute / Trocar</span>
+            <button type="button" class="key-badge-btn" data-action="btn3" id="bind-btn3">V</button>
           </div>
         </div>
+
         <button type="button" class="btn-primary-full" id="btnCloseKeys">Salvar e Voltar ao Jogo</button>
-        <button type="button" class="btn-secondary-full" id="btnResetKeys">Restaurar Padrão (X, C, V)</button>
+        <button type="button" class="btn-secondary-full" id="btnResetKeys">Restaurar Padrão</button>
       </div>
     </div>
 
@@ -202,6 +223,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=6.0"></script>
+  <script src="game.js?v=7.0"></script>
 </body>
 </html>
