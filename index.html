@@ -3,31 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Dream Pitch 3D — Ultimate Club & Stadium Edition</title>
-  <link rel="stylesheet" href="style.css?v=13.0" />
+  <title>Dream Pitch 3D — Club Committee & Stadium v14.0</title>
+  <link rel="stylesheet" href="style.css?v=14.0" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body class="mode-fullscreen">
 
   <div id="appShell" class="app-shell">
 
-    <!-- TELA 0: TELA INICIAL (CAPA PRINCIPAL) -->
+    <!-- FEEDBACK VISUAL DE AÇÃO / COMITÊ -->
+    <div id="toastBanner" class="toast-banner">Sistema pronto</div>
+
+    <!-- TELA 0: TELA INICIAL -->
     <section id="titleScreen" class="screen-overlay active title-bg">
       <div class="title-hero">
         <div class="title-top-actions">
-          <span class="engine-pill">ENGINE 3D WEBGL • 60 FPS</span>
+          <span class="engine-pill">COMITÊ ATIVO • 3D WEBGL v14.0</span>
           <button type="button" class="btn-window-toggle" id="btnToggleWindowTitle">🗗 Minimizar</button>
         </div>
 
         <div class="hero-crest-wrap">
           <div id="heroCrestRender" class="crest-display large"></div>
           <div class="hero-club-meta">
-            <span class="start-eyebrow">TEMPORADA 2026 • MODO CARREIRA</span>
+            <span class="start-eyebrow">OPERAÇÃO TOTAL DO CLUBE</span>
             <h1 id="heroClubName">MEU CLUBE FC</h1>
             <div class="hero-stats-row">
               <span class="stat-chip">OVR <strong id="heroOvr">74</strong></span>
-              <span class="stat-chip">MOEDAS <strong id="heroCoins">350</strong></span>
+              <span class="stat-chip">MOEDAS <strong id="heroCoins">500</strong></span>
               <span class="stat-chip">TORCIDA <strong id="heroFans">15.000</strong></span>
+              <span class="stat-chip">COMITÊ <strong id="heroCommitteeStatus">5/5 ATIVOS</strong></span>
             </div>
           </div>
         </div>
@@ -37,7 +41,7 @@
             <span class="hc-icon">🏆</span>
             <div>
               <strong>ENTRAR NO CLUBE</strong>
-              <small>Partidas, Mercado, Centros e Gestão</small>
+              <small>Partidas, Comitê, Centros e Mercado</small>
             </div>
           </button>
 
@@ -45,7 +49,7 @@
             <span class="hc-icon">⚽</span>
             <div>
               <strong>TREINO LIVRE 3D</strong>
-              <small>Treinar Chutes, Faltas e Evoluir OVR</small>
+              <small>Ir direto ao campo treinar e subir OVR</small>
             </div>
           </button>
 
@@ -53,7 +57,7 @@
             <span class="hc-icon">🛡️</span>
             <div>
               <strong>ESCUDO & UNIFORMES</strong>
-              <small>Nome, Brasão e Padrão das Camisas</small>
+              <small>Nome, Brasão e Camisas 3D</small>
             </div>
           </button>
         </div>
@@ -67,14 +71,14 @@
           <div class="club-identity">
             <div id="hubCrestRender" class="crest-display small"></div>
             <div>
-              <span class="start-eyebrow">GESTÃO EXECUTIVA</span>
+              <span class="start-eyebrow">COMANDO EXECUTIVO</span>
               <h1><span id="hubClubName">Meu Clube FC</span> <small id="clubOverallTag">OVR 74</small></h1>
             </div>
           </div>
           <div class="hub-resources">
             <div class="coins-pill">
               <span>MOEDAS:</span>
-              <strong id="startCoins">350</strong>
+              <strong id="startCoins">500</strong>
             </div>
             <button type="button" class="btn-window-toggle" id="btnBackTitle">⌂ Início</button>
             <button type="button" class="btn-window-toggle" id="btnToggleWindowMenu">🗗</button>
@@ -84,7 +88,7 @@
         <nav class="hub-tabs">
           <button type="button" class="hub-tab active" data-tab="tabMatch">Partida</button>
           <button type="button" class="hub-tab" data-tab="tabSquad">Elenco (<span id="avgStaminaBadge">100%</span>)</button>
-          <button type="button" class="hub-tab" data-tab="tabMarket">Mercado</button>
+          <button type="button" class="hub-tab" data-tab="tabCommittee">Comitê</button>
           <button type="button" class="hub-tab" data-tab="tabCenters">Centros</button>
           <button type="button" class="hub-tab" data-tab="tabClubBrand">Clube</button>
         </nav>
@@ -159,19 +163,29 @@
           <div class="panel-top-bar">
             <div>
               <strong>Elenco Titular (11 Atletas)</strong>
-              <p class="panel-sub">Use o Centro Médico para recuperar energia ou treine no campo.</p>
+              <p class="panel-sub">Clique em <strong>Treinar</strong> para ir direto ao campo com o atleta ou use a Fisioterapia.</p>
             </div>
-            <button type="button" class="btn-heal-team" id="btnHealSquad">Fisioterapia (<span id="healCostLabel">50</span> Moedas)</button>
+            <button type="button" class="btn-heal-team" id="btnHealSquad">Fisioterapia (<span id="healCostLabel">45</span> Moedas)</button>
           </div>
           <div class="squad-list" id="hubSquadList"></div>
         </div>
 
-        <!-- ABA 3: MERCADO -->
-        <div id="tabMarket" class="hub-panel">
+        <!-- ABA 3: COMITÊ DO CLUBE + MERCADO -->
+        <div id="tabCommittee" class="hub-panel">
           <div class="panel-top-bar">
             <div>
+              <strong>Comitê Operacional do Clube</strong>
+              <p class="panel-sub">Todos os setores trabalhando em conjunto para evoluir o clube.</p>
+            </div>
+            <button type="button" class="btn-refresh-market" id="btnRunCommitteeSync">⚡ Acionar Comitê</button>
+          </div>
+
+          <div class="committee-grid" id="committeeGrid"></div>
+
+          <div class="panel-top-bar" style="margin-top:12px;">
+            <div>
               <strong>Janela de Transferências</strong>
-              <p class="panel-sub">Contrate estrelas internacionais para seu time.</p>
+              <p class="panel-sub">Contrate reforços para o elenco.</p>
             </div>
             <button type="button" class="btn-refresh-market" id="btnRefreshMarket">Olheiro (20 Moedas)</button>
           </div>
@@ -180,10 +194,16 @@
 
         <!-- ABA 4: COMPLEXO DO CLUBE (4 CENTROS) -->
         <div id="tabCenters" class="hub-panel">
+          <div class="panel-top-bar">
+            <div>
+              <strong>Centros de Infraestrutura</strong>
+              <p class="panel-sub">Invista nas instalações físicas e comerciais do clube.</p>
+            </div>
+          </div>
           <div class="centers-grid" id="centersGrid"></div>
         </div>
 
-        <!-- ABA 5: IDENTIDADE DO CLUBE (ESCUDO, NOME E UNIFORME) -->
+        <!-- ABA 5: IDENTIDADE DO CLUBE -->
         <div id="tabClubBrand" class="hub-panel">
           <div class="brand-editor">
             <div class="brand-preview-col">
@@ -286,10 +306,14 @@
       <!-- HUD SUPERIOR (MODO TREINO LIVRE 3D) -->
       <header class="hud-top" id="trainingHudTop" style="display:none;">
         <div class="score-cluster">
-          <span class="start-eyebrow" style="margin:0;">ARENA DE TREINO</span>
+          <span class="start-eyebrow" style="margin:0;">TREINO 3D</span>
           <select id="trainPlayerSelect" class="train-select"></select>
+          <select id="trainDrillSelect" class="train-select">
+            <option value="shot">Finalização no Gol</option>
+            <option value="freekick">Cobrança de Falta</option>
+            <option value="dribble">Condução & Drible</option>
+          </select>
           <div class="train-xp-pill">
-            <span>XP:</span>
             <strong id="trainXpCount">0 / 100</strong>
           </div>
         </div>
@@ -301,12 +325,12 @@
         </div>
       </header>
 
-      <!-- BARRA DE FORÇA DO CHUTE/PASSE -->
+      <!-- BARRA DE FORÇA -->
       <div id="powerBarWrap" class="power-bar-wrap">
         <div id="powerBarFill" class="power-bar-fill"></div>
       </div>
 
-      <!-- AVISOS DE BOLA PARADA / GOL -->
+      <!-- AVISOS -->
       <div id="kickoffHint" class="kickoff-hint">APERTE <strong>X</strong> PARA COBRAR</div>
       <div id="eventBanner" class="event-banner">GOOOOL!</div>
 
@@ -319,7 +343,7 @@
         </div>
 
         <div class="keyboard-hint">
-          <strong>WASD/Setas:</strong> Mover • <strong>X:</strong> Passe/Pressão • <strong>C:</strong> Longo/Carrinho • <strong>V/Espaço:</strong> Chute/Trocar • <strong>Tab:</strong> Câmera 3D • <strong>P:</strong> Pausa
+          <strong>WASD/Setas:</strong> Mover • <strong>X:</strong> Passe/Pressão • <strong>C:</strong> Longo/Carrinho • <strong>V/Espaço:</strong> Chute/Trocar • <strong>Tab:</strong> Câmera • <strong>P:</strong> Pausa
         </div>
 
         <!-- BOTÕES EM "L" -->
@@ -444,6 +468,6 @@
 
   </div>
 
-  <script src="game.js?v=13.0"></script>
+  <script src="game.js?v=14.0"></script>
 </body>
 </html>
