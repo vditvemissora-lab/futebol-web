@@ -1,3 +1,8 @@
+:root {
+  --btn-scale: 1;
+  --joy-scale: 1;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -409,12 +414,12 @@ canvas {
   transform: translate(-50%, -50%) scale(1);
 }
 
-/* ================= CONTROLES FLUTUANTES (ADAPTAM A RETRATO E PAISAGEM) ================= */
+/* ================= CONTROLES FLUTUANTES & BOTÕES EM "L" ================= */
 .controls-overlay {
   position: absolute;
-  left: max(14px, env(safe-area-inset-left));
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -422,119 +427,106 @@ canvas {
   z-index: 20;
 }
 
-.joystick-zone, .action-buttons {
+.joystick-zone, .action-buttons-L {
   pointer-events: auto;
 }
 
+/* Cursor / Analógico escalável */
 .joystick-zone {
-  width: 104px;
-  height: 104px;
+  width: calc(104px * var(--joy-scale));
+  height: calc(104px * var(--joy-scale));
   display: flex;
   align-items: center;
   justify-content: center;
+  transform-origin: bottom left;
 }
 
 .joystick-base {
-  width: 88px;
-  height: 88px;
+  width: calc(88px * var(--joy-scale));
+  height: calc(88px * var(--joy-scale));
   border-radius: 50%;
   background: rgba(8, 16, 12, 0.35);
-  border: 2px solid rgba(255, 255, 255, 0.32);
+  border: 2px solid rgba(255, 255, 255, 0.34);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .joystick-stick {
-  width: 36px;
-  height: 36px;
+  width: calc(36px * var(--joy-scale));
+  height: calc(36px * var(--joy-scale));
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   transform: translate(0px, 0px);
 }
 
 .keyboard-hint {
   font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.82);
-  background: rgba(8, 16, 12, 0.55);
+  color: rgba(255, 255, 255, 0.84);
+  background: rgba(8, 16, 12, 0.58);
   padding: 5px 12px;
   border-radius: 99px;
   text-align: center;
   margin-bottom: 8px;
 }
 
-@media (max-width: 860px) { .keyboard-hint { display: none; } }
+@media (max-width: 900px) { .keyboard-hint { display: none; } }
 
-/* Disposição em arco estilo controle mobile */
-.action-buttons {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
+/* FORMATO EM "L":
+   [   ] [LONGO]
+   [PASSE] [CHUTE] */
+.action-buttons-L {
+  display: grid;
+  grid-template-columns: repeat(2, calc(66px * var(--btn-scale)));
+  grid-template-rows: repeat(2, calc(66px * var(--btn-scale)));
+  gap: calc(10px * var(--btn-scale));
+  transform-origin: bottom right;
+}
+
+.pos-top-right {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.pos-bottom-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.pos-bottom-right {
+  grid-column: 2;
+  grid-row: 2;
 }
 
 .act-btn {
-  width: 64px;
-  height: 64px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.42);
+  border: 2px solid rgba(255, 255, 255, 0.45);
   color: #fff;
   font-weight: 900;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-  opacity: 0.92;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48);
+  opacity: 0.94;
   transition: background 0.15s ease, transform 0.08s ease;
 }
 
-/* Botão do meio levemente elevado para ergonomia no polegar */
-#btnAction2 {
-  margin-bottom: 18px;
+.act-btn span {
+  font-size: calc(0.64rem * var(--btn-scale));
+  letter-spacing: 0.02em;
 }
 
-.act-btn span { font-size: 0.62rem; letter-spacing: 0.02em; }
-.act-btn small { font-size: 0.52rem; opacity: 0.9; margin-top: 2px; background: rgba(0,0,0,0.35); padding: 1px 5px; border-radius: 4px; }
-
-/* Ajustes automáticos quando o celular está em MODO RETRATO (Em pé) */
-@media (orientation: portrait) {
-  .controls-overlay {
-    bottom: max(22px, env(safe-area-inset-bottom));
-    left: 12px;
-    right: 12px;
-  }
-  .act-btn {
-    width: 60px;
-    height: 60px;
-  }
-  .action-buttons {
-    gap: 8px;
-  }
-}
-
-/* Ajustes automáticos quando o celular está tombado em MODO PAISAGEM (Deitado) */
-@media (orientation: landscape) and (max-height: 520px) {
-  .controls-overlay {
-    bottom: 10px;
-    left: max(20px, env(safe-area-inset-left));
-    right: max(20px, env(safe-area-inset-right));
-  }
-  .joystick-zone {
-    width: 92px;
-    height: 92px;
-  }
-  .joystick-base {
-    width: 78px;
-    height: 78px;
-  }
-  .act-btn {
-    width: 58px;
-    height: 58px;
-  }
-  #btnAction2 {
-    margin-bottom: 14px;
-  }
+.act-btn small {
+  font-size: calc(0.52rem * var(--btn-scale));
+  opacity: 0.9;
+  margin-top: 2px;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 
 /* Cores Modo Ataque (Com a Bola) */
@@ -547,9 +539,9 @@ canvas {
 .act-btn.mode-def-slide  { background: linear-gradient(145deg, #e11d48, #9f1239); }
 .act-btn.mode-def-switch { background: linear-gradient(145deg, #6366f1, #4338ca); }
 
-.act-btn:active, .act-btn.pressed { transform: scale(0.90); }
+.act-btn:active, .act-btn.pressed { transform: scale(0.91); }
 
-/* ================= MODAIS ================= */
+/* ================= MODAIS & SLIDERS ================= */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -569,7 +561,7 @@ canvas {
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 18px;
   padding: 20px;
-  max-width: 390px;
+  max-width: 400px;
   width: 100%;
   text-align: center;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
@@ -583,10 +575,44 @@ canvas {
 }
 
 .modal-card h2 {
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   font-weight: 900;
   color: #facc15;
   margin: 4px 0 12px;
+}
+
+.slider-group {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #e5e7eb;
+}
+
+.slider-head strong {
+  color: #facc15;
+}
+
+.slider-row input[type="range"] {
+  width: 100%;
+  accent-color: #facc15;
+  height: 6px;
+  cursor: pointer;
 }
 
 .ft-scoreboard {
