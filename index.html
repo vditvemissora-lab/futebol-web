@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Dream Pitch Web — Etapa 2</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
 
   <!-- PLACAR SUPERIOR -->
   <header class="hud-top">
     <div class="coins-pill" title="Moedas do Clube">
-      <span>🪙</span>
+      <span>MOEDAS:</span>
       <strong id="clubCoins">0</strong>
     </div>
 
@@ -40,28 +40,28 @@
     <canvas id="gameCanvas"></canvas>
     <div id="eventBanner" class="event-banner">GOOOOL!</div>
 
-    <!-- TELA DE FIM DE PARTIDA (ESTILO DLS) -->
+    <!-- TELA DE FIM DE PARTIDA -->
     <div id="fullTimeModal" class="fulltime-overlay">
       <div class="fulltime-card">
         <span class="ft-eyebrow">FIM DE PARTIDA</span>
         <h2 id="ftResultTitle">VITÓRIA!</h2>
         <div class="ft-scoreboard">
           <span>AZUL</span>
-          <strong id="ftFinalScore">2 - 0</strong>
+          <strong id="ftFinalScore">0 - 0</strong>
           <span>VERMELHO</span>
         </div>
         <div class="ft-rewards">
           <div class="reward-row">
             <span>Prêmio da Partida</span>
-            <strong id="ftMatchReward">+50 🪙</strong>
+            <strong id="ftMatchReward">+50</strong>
           </div>
           <div class="reward-row">
             <span>Bônus por Gols</span>
-            <strong id="ftGoalReward">+20 🪙</strong>
+            <strong id="ftGoalReward">+0</strong>
           </div>
           <div class="reward-row total">
             <span>Saldo Atual do Clube</span>
-            <strong id="ftTotalCoins">70 🪙</strong>
+            <strong id="ftTotalCoins">50</strong>
           </div>
         </div>
         <button type="button" class="btn-next-match" id="btnNextMatch">Jogar Próxima Partida</button>
@@ -97,6 +97,6 @@
     </div>
   </footer>
 
-  <script src="game.js"></script>
+  <script src="game.js?v=2"></script>
 </body>
 </html>
