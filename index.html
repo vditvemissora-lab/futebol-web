@@ -2,9 +2,9 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Dream Pitch Web — 11v11</title>
-  <link rel="stylesheet" href="style.css?v=5.0" />
+  <link rel="stylesheet" href="style.css?v=6.0" />
 </head>
 <body>
 
@@ -82,12 +82,15 @@
     </div>
   </section>
 
-  <!-- TELA 3: JOGO -->
+  <!-- TELA 3: JOGO EM TELA CHEIA (100% VIEWPORT) -->
   <div id="gameContainer" class="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD SUPERIOR FLUTUANTE -->
     <header class="hud-top">
       <div class="hud-left">
-        <button type="button" class="btn-hud" id="btnBackMenu">Trocar Time</button>
-        <div class="coins-pill">
+        <button type="button" class="btn-hud" id="btnBackMenu">Menu</button>
+        <div class="coins-pill hide-mobile">
           <span>MOEDAS:</span>
           <strong id="clubCoins">0</strong>
         </div>
@@ -101,7 +104,7 @@
         </div>
         <div class="clock-box">
           <span id="matchClock">00'</span>
-          <small id="matchStatus">SAÍDA DE BOLA</small>
+          <small id="matchStatus">1º TEMPO</small>
         </div>
         <div class="team-box away">
           <strong id="scoreAway">0</strong>
@@ -113,66 +116,12 @@
       <button type="button" class="btn-hud" id="btnOpenKeys">Teclas</button>
     </header>
 
-    <main class="pitch-wrapper">
-      <canvas id="gameCanvas"></canvas>
-      <div id="kickoffHint" class="kickoff-hint">APERTE <strong>X</strong> (PASSE) PARA COBRAR</div>
-      <div id="eventBanner" class="event-banner">GOOOOL!</div>
+    <!-- AVISO DISCRETO DE BOLA PARADA / GOL -->
+    <div id="kickoffHint" class="kickoff-hint">APERTE <strong>X</strong> (PASSE) PARA COBRAR</div>
+    <div id="eventBanner" class="event-banner">GOOOOL!</div>
 
-      <!-- MODAL DE CONFIGURAÇÃO DE TECLAS -->
-      <div id="keysModal" class="modal-overlay">
-        <div class="modal-card">
-          <span class="ft-eyebrow">CONTROLES (3 BOTÕES DINÂMICOS)</span>
-          <h2>Configurar Teclas</h2>
-          <div class="keybind-list">
-            <div class="keybind-row">
-              <span>Botão 1: Passe / Pressão</span>
-              <button type="button" class="key-badge-btn" data-action="btn1" id="bind-btn1">X</button>
-            </div>
-            <div class="keybind-row">
-              <span>Botão 2: Longo / Carrinho</span>
-              <button type="button" class="key-badge-btn" data-action="btn2" id="bind-btn2">C</button>
-            </div>
-            <div class="keybind-row">
-              <span>Botão 3: Chute / Trocar</span>
-              <button type="button" class="key-badge-btn" data-action="btn3" id="bind-btn3">V</button>
-            </div>
-          </div>
-          <button type="button" class="btn-primary-full" id="btnCloseKeys">Salvar e Voltar ao Jogo</button>
-          <button type="button" class="btn-secondary-full" id="btnResetKeys">Restaurar Padrão (X, C, V)</button>
-        </div>
-      </div>
-
-      <!-- MODAL FIM DE PARTIDA -->
-      <div id="fullTimeModal" class="modal-overlay">
-        <div class="modal-card">
-          <span class="ft-eyebrow">FIM DE PARTIDA</span>
-          <h2 id="ftResultTitle">VITÓRIA!</h2>
-          <div class="ft-scoreboard">
-            <span id="ftHomeName">AZUL</span>
-            <strong id="ftFinalScore">0 - 0</strong>
-            <span id="ftAwayName">VERMELHO</span>
-          </div>
-          <div class="ft-rewards">
-            <div class="reward-row">
-              <span>Prêmio da Partida</span>
-              <strong id="ftMatchReward">+0</strong>
-            </div>
-            <div class="reward-row">
-              <span>Bônus por Gols</span>
-              <strong id="ftGoalReward">+0</strong>
-            </div>
-            <div class="reward-row total">
-              <span>Saldo Atual do Clube</span>
-              <strong id="ftTotalCoins">0</strong>
-            </div>
-          </div>
-          <button type="button" class="btn-primary-full" id="btnNextMatch">Jogar Novamente</button>
-          <button type="button" class="btn-secondary-full" id="btnFtMenu">Voltar para Escolha de Times</button>
-        </div>
-      </div>
-    </main>
-
-    <footer class="controls-bar">
+    <!-- CONTROLES FLUTUANTES (ADAPTAM AO GIRAR A TELA) -->
+    <div class="controls-overlay">
       <div class="joystick-zone" id="joystickZone">
         <div class="joystick-base" id="joystickBase">
           <div class="joystick-stick" id="joystickStick"></div>
@@ -183,7 +132,6 @@
         <strong>Setas / WASD:</strong> Mover • <strong>X:</strong> Passe / Pressão • <strong>C:</strong> Longo / Carrinho • <strong>V / Espaço:</strong> Chute / Trocar
       </div>
 
-      <!-- 3 BOTÕES DINÂMICOS (ALTERNAM ENTRE ATAQUE E DEFESA) -->
       <div class="action-buttons" id="actionButtonsGroup">
         <button type="button" class="act-btn mode-atk-pass" id="btnAction1">
           <span id="txt-btn1">PASSE</span>
@@ -198,9 +146,62 @@
           <small id="lbl-btn3">V</small>
         </button>
       </div>
-    </footer>
+    </div>
+
+    <!-- MODAL DE CONFIGURAÇÃO DE TECLAS -->
+    <div id="keysModal" class="modal-overlay">
+      <div class="modal-card">
+        <span class="ft-eyebrow">CONTROLES (3 BOTÕES DINÂMICOS)</span>
+        <h2>Configurar Teclas</h2>
+        <div class="keybind-list">
+          <div class="keybind-row">
+            <span>Botão 1: Passe / Pressão</span>
+            <button type="button" class="key-badge-btn" data-action="btn1" id="bind-btn1">X</button>
+          </div>
+          <div class="keybind-row">
+            <span>Botão 2: Longo / Carrinho</span>
+            <button type="button" class="key-badge-btn" data-action="btn2" id="bind-btn2">C</button>
+          </div>
+          <div class="keybind-row">
+            <span>Botão 3: Chute / Trocar</span>
+            <button type="button" class="key-badge-btn" data-action="btn3" id="bind-btn3">V</small></button>
+          </div>
+        </div>
+        <button type="button" class="btn-primary-full" id="btnCloseKeys">Salvar e Voltar ao Jogo</button>
+        <button type="button" class="btn-secondary-full" id="btnResetKeys">Restaurar Padrão (X, C, V)</button>
+      </div>
+    </div>
+
+    <!-- MODAL FIM DE PARTIDA -->
+    <div id="fullTimeModal" class="modal-overlay">
+      <div class="modal-card">
+        <span class="ft-eyebrow">FIM DE PARTIDA</span>
+        <h2 id="ftResultTitle">VITÓRIA!</h2>
+        <div class="ft-scoreboard">
+          <span id="ftHomeName">AZUL</span>
+          <strong id="ftFinalScore">0 - 0</strong>
+          <span id="ftAwayName">VERMELHO</span>
+        </div>
+        <div class="ft-rewards">
+          <div class="reward-row">
+            <span>Prêmio da Partida</span>
+            <strong id="ftMatchReward">+0</strong>
+          </div>
+          <div class="reward-row">
+            <span>Bônus por Gols</span>
+            <strong id="ftGoalReward">+0</strong>
+          </div>
+          <div class="reward-row total">
+            <span>Saldo Atual do Clube</span>
+            <strong id="ftTotalCoins">0</strong>
+          </div>
+        </div>
+        <button type="button" class="btn-primary-full" id="btnNextMatch">Jogar Novamente</button>
+        <button type="button" class="btn-secondary-full" id="btnFtMenu">Voltar para Escolha de Times</button>
+      </div>
+    </div>
   </div>
 
-  <script src="game.js?v=5.0"></script>
+  <script src="game.js?v=6.0"></script>
 </body>
 </html>
