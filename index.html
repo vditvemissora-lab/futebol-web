@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dream Pitch Web — Etapa 3</title>
-  <link rel="stylesheet" href="style.css?v=3.0" />
+  <title>Dream Pitch Web — 11v11</title>
+  <link rel="stylesheet" href="style.css?v=4.0" />
 </head>
 <body>
 
-  <!-- TELA INICIAL (ESCOLHA DE CORES E DIFICULDADE) -->
-  <section id="startScreen" class="start-overlay">
+  <!-- TELA 1: MENU INICIAL (ÚNICA TELA VISÍVEL AO ABRIR O SITE) -->
+  <section id="startScreen" class="screen-overlay active">
     <div class="start-card">
       <div class="start-header">
-        <span class="start-eyebrow">DREAM PITCH WEB</span>
-        <h1>Configurar Partida</h1>
+        <span class="start-eyebrow">DREAM PITCH WEB • 11 VS 11</span>
+        <h1>Escolher Times e Modo</h1>
         <div class="coins-pill">
           <span>MOEDAS DO CLUBE:</span>
           <strong id="startCoins">0</strong>
@@ -42,7 +42,7 @@
 
       <!-- DIFICULDADE -->
       <div class="difficulty-section">
-        <span class="diff-label">DIFICULDADE DA IA</span>
+        <span class="diff-label">DIFICULDADE DA PARTIDA</span>
         <div class="diff-buttons" id="difficultyGroup">
           <button type="button" class="diff-btn" data-diff="easy">
             <strong>EASY</strong>
@@ -63,135 +63,158 @@
     </div>
   </section>
 
-  <!-- PLACAR SUPERIOR -->
-  <header class="hud-top">
-    <div class="hud-left">
-      <button type="button" class="btn-hud" id="btnBackMenu">Menu</button>
-      <div class="coins-pill">
-        <span>MOEDAS:</span>
-        <strong id="clubCoins">0</strong>
-      </div>
-    </div>
-
-    <div class="score-cluster">
-      <div class="team-box home">
-        <span class="badge-color" id="hudHomeBadge" style="background:#2563eb;"></span>
-        <span id="hudHomeName">AZUL</span>
-        <strong id="scoreHome">0</strong>
-      </div>
-      <div class="clock-box">
-        <span id="matchClock">00'</span>
-        <small id="matchStatus">1º TEMPO</small>
-      </div>
-      <div class="team-box away">
-        <strong id="scoreAway">0</strong>
-        <span id="hudAwayName">VERMELHO</span>
-        <span class="badge-color" id="hudAwayBadge" style="background:#dc2626;"></span>
-      </div>
-    </div>
-
-    <button type="button" class="btn-hud" id="btnOpenKeys">Teclas</button>
-  </header>
-
-  <!-- CAMPO DE JOGO -->
-  <main class="pitch-wrapper">
-    <canvas id="gameCanvas"></canvas>
-    <div id="eventBanner" class="event-banner">GOOOOL!</div>
-
-    <!-- MODAL DE CONFIGURAÇÃO DE TECLAS -->
-    <div id="keysModal" class="modal-overlay">
-      <div class="modal-card">
-        <span class="ft-eyebrow">CONTROLES</span>
-        <h2>Configurar Teclas</h2>
-        <div class="keybind-list">
-          <div class="keybind-row">
-            <span>Roubar Bola / Bote</span>
-            <button type="button" class="key-badge-btn" data-action="tackle" id="bind-tackle">Z</button>
-          </div>
-          <div class="keybind-row">
-            <span>Passe Rasteiro</span>
-            <button type="button" class="key-badge-btn" data-action="pass" id="bind-pass">X</button>
-          </div>
-          <div class="keybind-row">
-            <span>Chute Longo / Lançar</span>
-            <button type="button" class="key-badge-btn" data-action="longPass" id="bind-longPass">C</button>
-          </div>
-          <div class="keybind-row">
-            <span>Chute ao Gol</span>
-            <button type="button" class="key-badge-btn" data-action="shoot" id="bind-shoot">V</button>
-          </div>
-          <div class="keybind-row">
-            <span>Trocar Jogador</span>
-            <button type="button" class="key-badge-btn" data-action="switchPlayer" id="bind-switchPlayer">E</button>
-          </div>
+  <!-- TELA 2: TELA DE CARREGAMENTO -->
+  <section id="loadingScreen" class="screen-overlay">
+    <div class="loading-card">
+      <span class="start-eyebrow">PREPARANDO GRAMADO</span>
+      <div class="loading-versus">
+        <div class="lv-team">
+          <span class="lv-dot" id="loadHomeDot"></span>
+          <strong id="loadHomeName">AZUL</strong>
         </div>
-        <button type="button" class="btn-primary-full" id="btnCloseKeys">Salvar e Voltar ao Jogo</button>
-        <button type="button" class="btn-secondary-full" id="btnResetKeys">Restaurar Padrão (Z, X, C, V, E)</button>
-      </div>
-    </div>
-
-    <!-- MODAL FIM DE PARTIDA -->
-    <div id="fullTimeModal" class="modal-overlay">
-      <div class="modal-card">
-        <span class="ft-eyebrow">FIM DE PARTIDA</span>
-        <h2 id="ftResultTitle">VITÓRIA!</h2>
-        <div class="ft-scoreboard">
-          <span id="ftHomeName">AZUL</span>
-          <strong id="ftFinalScore">0 - 0</strong>
-          <span id="ftAwayName">VERMELHO</span>
+        <span class="lv-x">VS</span>
+        <div class="lv-team">
+          <span class="lv-dot" id="loadAwayDot"></span>
+          <strong id="loadAwayName">VERMELHO</strong>
         </div>
-        <div class="ft-rewards">
-          <div class="reward-row">
-            <span>Prêmio da Partida</span>
-            <strong id="ftMatchReward">+0</strong>
-          </div>
-          <div class="reward-row">
-            <span>Bônus por Gols</span>
-            <strong id="ftGoalReward">+0</strong>
-          </div>
-          <div class="reward-row total">
-            <span>Saldo Atual do Clube</span>
-            <strong id="ftTotalCoins">0</strong>
-          </div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="loadingBar"></div>
+      </div>
+      <p id="loadingText">Escalando os 22 jogadores (4-3-3)...</p>
+    </div>
+  </section>
+
+  <!-- TELA 3: JOGO (SÓ APARECE APÓS O CARREGAMENTO) -->
+  <div id="gameContainer" class="game-container">
+    <header class="hud-top">
+      <div class="hud-left">
+        <button type="button" class="btn-hud" id="btnBackMenu">Trocar Time</button>
+        <div class="coins-pill">
+          <span>MOEDAS:</span>
+          <strong id="clubCoins">0</strong>
         </div>
-        <button type="button" class="btn-primary-full" id="btnNextMatch">Jogar Novamente</button>
-        <button type="button" class="btn-secondary-full" id="btnFtMenu">Trocar Times / Dificuldade</button>
       </div>
-    </div>
-  </main>
 
-  <!-- CONTROLES INFERIORES -->
-  <footer class="controls-bar">
-    <div class="joystick-zone" id="joystickZone">
-      <div class="joystick-base" id="joystickBase">
-        <div class="joystick-stick" id="joystickStick"></div>
+      <div class="score-cluster">
+        <div class="team-box home">
+          <span class="badge-color" id="hudHomeBadge" style="background:#2563eb;"></span>
+          <span id="hudHomeName">AZUL</span>
+          <strong id="scoreHome">0</strong>
+        </div>
+        <div class="clock-box">
+          <span id="matchClock">00'</span>
+          <small id="matchStatus">SAÍDA DE BOLA</small>
+        </div>
+        <div class="team-box away">
+          <strong id="scoreAway">0</strong>
+          <span id="hudAwayName">VERMELHO</span>
+          <span class="badge-color" id="hudAwayBadge" style="background:#dc2626;"></span>
+        </div>
       </div>
-    </div>
 
-    <div class="keyboard-hint" id="keyboardHintText">
-      <strong>Setas / WASD:</strong> Mover • <strong>Z:</strong> Roubar • <strong>X:</strong> Passe • <strong>C:</strong> Chute Longo • <strong>V / Espaço:</strong> Gol • <strong>E:</strong> Trocar
-    </div>
+      <button type="button" class="btn-hud" id="btnOpenKeys">Teclas</button>
+    </header>
 
-    <div class="action-buttons">
-      <button type="button" class="act-btn btn-tackle" id="btnTackle">
-        <span>ROUBAR</span>
-        <small id="lbl-tackle">Z</small>
-      </button>
-      <button type="button" class="act-btn btn-pass" id="btnPass">
-        <span>PASSE</span>
-        <small id="lbl-pass">X</small>
-      </button>
-      <button type="button" class="act-btn btn-long" id="btnLong">
-        <span>LONGO</span>
-        <small id="lbl-longPass">C</small>
-      </button>
-      <button type="button" class="act-btn btn-shoot" id="btnShoot">
-        <span>GOL</span>
-        <small id="lbl-shoot">V</small>
-      </button>
-    </div>
-  </footer>
+    <main class="pitch-wrapper">
+      <canvas id="gameCanvas"></canvas>
+      <div id="kickoffHint" class="kickoff-hint">APERTE <strong>X</strong> (PASSE) PARA DAR O PRIMEIRO TOQUE</div>
+      <div id="eventBanner" class="event-banner">GOOOOL!</div>
 
-  <script src="game.js?v=3.0"></script>
+      <!-- MODAL DE CONFIGURAÇÃO DE TECLAS -->
+      <div id="keysModal" class="modal-overlay">
+        <div class="modal-card">
+          <span class="ft-eyebrow">CONTROLES</span>
+          <h2>Configurar Teclas</h2>
+          <div class="keybind-list">
+            <div class="keybind-row">
+              <span>Roubar Bola / Bote</span>
+              <button type="button" class="key-badge-btn" data-action="tackle" id="bind-tackle">Z</button>
+            </div>
+            <div class="keybind-row">
+              <span>Passe Rasteiro</span>
+              <button type="button" class="key-badge-btn" data-action="pass" id="bind-pass">X</button>
+            </div>
+            <div class="keybind-row">
+              <span>Chute Longo / Lançar</span>
+              <button type="button" class="key-badge-btn" data-action="longPass" id="bind-longPass">C</button>
+            </div>
+            <div class="keybind-row">
+              <span>Chute ao Gol</span>
+              <button type="button" class="key-badge-btn" data-action="shoot" id="bind-shoot">V</button>
+            </div>
+            <div class="keybind-row">
+              <span>Trocar Jogador</span>
+              <button type="button" class="key-badge-btn" data-action="switchPlayer" id="bind-switchPlayer">E</button>
+            </div>
+          </div>
+          <button type="button" class="btn-primary-full" id="btnCloseKeys">Salvar e Voltar ao Jogo</button>
+          <button type="button" class="btn-secondary-full" id="btnResetKeys">Restaurar Padrão (Z, X, C, V, E)</button>
+        </div>
+      </div>
+
+      <!-- MODAL FIM DE PARTIDA -->
+      <div id="fullTimeModal" class="modal-overlay">
+        <div class="modal-card">
+          <span class="ft-eyebrow">FIM DE PARTIDA</span>
+          <h2 id="ftResultTitle">VITÓRIA!</h2>
+          <div class="ft-scoreboard">
+            <span id="ftHomeName">AZUL</span>
+            <strong id="ftFinalScore">0 - 0</strong>
+            <span id="ftAwayName">VERMELHO</span>
+          </div>
+          <div class="ft-rewards">
+            <div class="reward-row">
+              <span>Prêmio da Partida</span>
+              <strong id="ftMatchReward">+0</strong>
+            </div>
+            <div class="reward-row">
+              <span>Bônus por Gols</span>
+              <strong id="ftGoalReward">+0</strong>
+            </div>
+            <div class="reward-row total">
+              <span>Saldo Atual do Clube</span>
+              <strong id="ftTotalCoins">0</strong>
+            </div>
+          </div>
+          <button type="button" class="btn-primary-full" id="btnNextMatch">Jogar Novamente</button>
+          <button type="button" class="btn-secondary-full" id="btnFtMenu">Voltar para Escolha de Times</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="controls-bar">
+      <div class="joystick-zone" id="joystickZone">
+        <div class="joystick-base" id="joystickBase">
+          <div class="joystick-stick" id="joystickStick"></div>
+        </div>
+      </div>
+
+      <div class="keyboard-hint" id="keyboardHintText">
+        <strong>Setas / WASD:</strong> Mover • <strong>Z:</strong> Roubar • <strong>X:</strong> Passe • <strong>C:</strong> Longo • <strong>V / Espaço:</strong> Gol • <strong>E:</strong> Trocar
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" class="act-btn btn-tackle" id="btnTackle">
+          <span>ROUBAR</span>
+          <small id="lbl-tackle">Z</small>
+        </button>
+        <button type="button" class="act-btn btn-pass" id="btnPass">
+          <span>PASSE</span>
+          <small id="lbl-pass">X</small>
+        </button>
+        <button type="button" class="act-btn btn-long" id="btnLong">
+          <span>LONGO</span>
+          <small id="lbl-longPass">C</small>
+        </button>
+        <button type="button" class="act-btn btn-shoot" id="btnShoot">
+          <span>GOL</span>
+          <small id="lbl-shoot">V</small>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="game.js?v=4.0"></script>
 </body>
 </html>
