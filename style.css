@@ -1,0 +1,198 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+body {
+  background: #0b1610;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* PLACAR */
+.hud-top {
+  height: 52px;
+  background: #111f18;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 12px;
+  flex-shrink: 0;
+}
+
+.team-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+}
+
+.team-box strong {
+  font-size: 1.35rem;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 10px;
+  border-radius: 6px;
+}
+
+.badge-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+}
+
+.clock-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #08100c;
+  padding: 3px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.clock-box span {
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: #facc15;
+}
+
+.clock-box small {
+  font-size: 0.6rem;
+  color: #9ca3af;
+  letter-spacing: 0.06em;
+}
+
+/* CAMPO */
+.pitch-wrapper {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  overflow: hidden;
+}
+
+canvas {
+  background: #1e6b38;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.goal-banner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(2.4rem, 7vw, 4.5rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #facc15;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.85);
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.85);
+  transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.goal-banner.show {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* CONTROLES */
+.controls-bar {
+  height: 124px;
+  background: #0f1c15;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 22px;
+  flex-shrink: 0;
+}
+
+.joystick-zone {
+  width: 104px;
+  height: 104px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joystick-base {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.07);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joystick-stick {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transform: translate(0px, 0px);
+}
+
+.keyboard-hint {
+  font-size: 0.78rem;
+  color: #9ca3af;
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .keyboard-hint { display: none; }
+}
+
+.action-buttons {
+  display: flex;
+  gap: 14px;
+}
+
+.act-btn {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.act-btn span { font-size: 0.76rem; letter-spacing: 0.04em; }
+.act-btn small { font-size: 0.56rem; opacity: 0.8; margin-top: 2px; }
+
+.btn-pass { background: linear-gradient(145deg, #2563eb, #1d4ed8); }
+.btn-shoot { background: linear-gradient(145deg, #ef4444, #b91c1c); }
+
+.act-btn:active { transform: scale(0.92); }
