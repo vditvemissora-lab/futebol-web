@@ -13,9 +13,117 @@ canvas.width = PITCH.w;
 canvas.height = PITCH.h;
 
 let savedCoins = parseInt(localStorage.getItem("dls_web_coins") || "0", 10);
-document.getElementById("clubCoins").textContent = savedCoins;
+function updateCoinsDisplay() {
+  document.getElementById("clubCoins").textContent = savedCoins;
+  document.getElementById("startCoins").textContent = savedCoins;
+}
+updateCoinsDisplay();
 
-// ================= MAPEAMENTO DE TECLAS CUSTOMIZÁVEL =================
+// ================= TIMES POR COR & DIFICULDADES =================
+const TEAM_COLORS = [
+  { id: "blue",   name: "AZUL",     fill: "#2563eb", stroke: "#ffffff", text: "#ffffff", gk: "#059669" },
+  { id: "white",  name: "BRANCO",   fill: "#f8fafc", stroke: "#1e293b", text: "#0f172a", gk: "#0284c7" },
+  { id: "red",    name: "VERMELHO", fill: "#dc2626", stroke: "#ffffff", text: "#ffffff", gk: "#d97706" },
+  { id: "green",  name: "VERDE",    fill: "#16a34a", stroke: "#ffffff", text: "#ffffff", gk: "#7c3aed" },
+  { id: "black",  name: "PRETO",    fill: "#18181b", stroke: "#facc15", text: "#ffffff", gk: "#0d9488" },
+  { id: "yellow", name: "AMARELO",  fill: "#eab308", stroke: "#1e293b", text: "#0f172a", gk: "#2563eb" },
+  { id: "orange", name: "LARANJA",  fill: "#ea580c", stroke: "#ffffff", text: "#ffffff", gk: "#4f46e5" },
+  { id: "purple", name: "ROXO",     fill: "#7e22ce", stroke: "#ffffff", text: "#ffffff", gk: "#059669" }
+];
+
+const DIFFICULTIES = {
+  easy: {
+    label: "EASY",
+    aiSpeedMult: 0.80,
+    aiPressRate: 0.72,
+    aiShotPower: 12.5,
+    aiStealChance: 0.03,
+    awayGkSpeed: 3.3,
+    awayGkSaveChance: 0.35,
+    rewardMult: 0.8
+  },
+  medium: {
+    label: "MEDIUM",
+    aiSpeedMult: 1.00,
+    aiPressRate: 0.92,
+    aiShotPower: 15.0,
+    aiStealChance: 0.07,
+    awayGkSpeed: 4.4,
+    awayGkSaveChance: 0.65,
+    rewardMult: 1.0
+  },
+  hard: {
+    label: "HARD",
+    aiSpeedMult: 1.16,
+    aiPressRate: 1.08,
+    aiShotPower: 17.2,
+    aiStealChance: 0.13,
+    awayGkSpeed: 5.3,
+    awayGkSaveChance: 0.85,
+    rewardMult: 1.5
+  }
+};
+
+const matchConfig = {
+  homeTeam: TEAM_COLORS[0], // Azul
+  awayTeam: TEAM_COLORS[2], // Vermelho
+  difficulty: "medium"
+};
+
+// ================= TELA INICIAL (UI) =================
+function renderColorSwatches() {
+  const homeContainer = document.getElementById("homeSwatches");
+  const awayContainer = document.getElementById("awaySwatches");
+  homeContainer.innerHTML = "";
+  awayContainer.innerHTML = "";
+
+  TEAM_COLORS.forEach(team => {
+    // Botão Time do Jogador
+    const btnH = document.createElement("button");
+    btnH.type = "button";
+    btnH.className = "swatch-btn" +
+      (matchConfig.homeTeam.id === team.id ? " selected" : "") +
+      (matchConfig.awayTeam.id === team.id ? " disabled" : "");
+    btnH.style.background = team.fill;
+    btnH.title = team.name;
+    btnH.addEventListener("click", () => {
+      if (matchConfig.awayTeam.id === team.id) return;
+      matchConfig.homeTeam = team;
+      renderColorSwatches();
+    });
+    homeContainer.appendChild(btnH);
+
+    // Botão Time Adversário
+    const btnA = document.createElement("button");
+    btnA.type = "button";
+    btnA.className = "swatch-btn" +
+      (matchConfig.awayTeam.id === team.id ? " selected" : "") +
+      (matchConfig.homeTeam.id === team.id ? " disabled" : "");
+    btnA.style.background = team.fill;
+    btnA.title = team.name;
+    btnA.addEventListener("click", () => {
+      if (matchConfig.homeTeam.id === team.id) return;
+      matchConfig.awayTeam = team;
+      renderColorSwatches();
+    });
+    awayContainer.appendChild(btnA);
+  });
+
+  document.getElementById("homeTeamLabel").textContent = matchConfig.homeTeam.name;
+  document.getElementById("awayTeamLabel").textContent = matchConfig.awayTeam.name;
+}
+
+document.querySelectorAll(".diff-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".diff-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    matchConfig.difficulty = btn.dataset.diff;
+  });
+});
+
+renderColorSwatches();
+
+// ================= MAPEAMENTO DE TECLAS =================
 const DEFAULT_KEYBINDS = {
   tackle: "KeyZ",
   pass: "KeyX",
@@ -47,16 +155,18 @@ function refreshKeybindUI() {
     if (hudLbl) hudLbl.textContent = label;
   });
 
-  document.getElementById("keyboardHintText").innerHTML =
-    `<strong>Setas / WASD:</strong> Mover • ` +
-    `<strong>${formatKeyLabel(keybinds.tackle)}:</strong> Roubar • ` +
-    `<strong>${formatKeyLabel(keybinds.pass)}:</strong> Passe • ` +
-    `<strong>${formatKeyLabel(keybinds.longPass)}:</strong> Longo • ` +
-    `<strong>${formatKeyLabel(keybinds.shoot)} / Espaço:</strong> Gol • ` +
-    `<strong>${formatKeyLabel(keybinds.switchPlayer)}:</strong> Trocar`;
+  const hint = document.getElementById("keyboardHintText");
+  if (hint) {
+    hint.innerHTML =
+      `<strong>Setas / WASD:</strong> Mover • ` +
+      `<strong>${formatKeyLabel(keybinds.tackle)}:</strong> Roubar • ` +
+      `<strong>${formatKeyLabel(keybinds.pass)}:</strong> Passe • ` +
+      `<strong>${formatKeyLabel(keybinds.longPass)}:</strong> Longo • ` +
+      `<strong>${formatKeyLabel(keybinds.shoot)} / Espaço:</strong> Gol • ` +
+      `<strong>${formatKeyLabel(keybinds.switchPlayer)}:</strong> Trocar`;
+  }
 }
 
-// Eventos do Modal de Teclas
 const keysModal = document.getElementById("keysModal");
 document.getElementById("btnOpenKeys").addEventListener("click", () => {
   listeningAction = null;
@@ -87,6 +197,7 @@ refreshKeybindUI();
 
 // ================= ESTADO DA PARTIDA =================
 const state = {
+  inMenu: true,
   scoreHome: 0,
   scoreAway: 0,
   matchMinutes: 0,
@@ -112,27 +223,76 @@ const ball = {
 };
 
 const players = [
-  // TIME AZUL (Esquerda -> Ataca para Direita)
-  { id: 0, team: "home", role: "gk",  x: 64,  y: PITCH.h / 2, homeX: 64,  homeY: PITCH.h / 2, vx: 0, vy: 0, speed: 4.5, diveTimer: 0, diveDirY: 0, dirX: 1, dirY: 0, number: 1 },
-  { id: 1, team: "home", role: "def", x: 260, y: PITCH.h * 0.32, homeX: 260, homeY: PITCH.h * 0.32, vx: 0, vy: 0, speed: 3.9, dirX: 1, dirY: 0, number: 3 },
-  { id: 2, team: "home", role: "def", x: 260, y: PITCH.h * 0.68, homeX: 260, homeY: PITCH.h * 0.68, vx: 0, vy: 0, speed: 3.9, dirX: 1, dirY: 0, number: 4 },
-  { id: 3, team: "home", role: "atk", x: 450, y: PITCH.h * 0.34, homeX: 540, homeY: PITCH.h * 0.30, vx: 0, vy: 0, speed: 4.15, dirX: 1, dirY: 0, number: 9 },
-  { id: 4, team: "home", role: "atk", x: 450, y: PITCH.h * 0.66, homeX: 540, homeY: PITCH.h * 0.70, vx: 0, vy: 0, speed: 4.10, dirX: 1, dirY: 0, number: 10 },
+  // TIME DO USUÁRIO (Esquerda -> Ataca para Direita)
+  { id: 0, team: "home", role: "gk",  x: 64,  y: PITCH.h / 2, homeX: 64,  homeY: PITCH.h / 2, vx: 0, vy: 0, baseSpeed: 4.5, speed: 4.5, diveTimer: 0, dirX: 1, dirY: 0, number: 1 },
+  { id: 1, team: "home", role: "def", x: 260, y: PITCH.h * 0.32, homeX: 260, homeY: PITCH.h * 0.32, vx: 0, vy: 0, baseSpeed: 3.9, speed: 3.9, dirX: 1, dirY: 0, number: 3 },
+  { id: 2, team: "home", role: "def", x: 260, y: PITCH.h * 0.68, homeX: 260, homeY: PITCH.h * 0.68, vx: 0, vy: 0, baseSpeed: 3.9, speed: 3.9, dirX: 1, dirY: 0, number: 4 },
+  { id: 3, team: "home", role: "atk", x: 450, y: PITCH.h * 0.34, homeX: 540, homeY: PITCH.h * 0.30, vx: 0, vy: 0, baseSpeed: 4.15, speed: 4.15, dirX: 1, dirY: 0, number: 9 },
+  { id: 4, team: "home", role: "atk", x: 450, y: PITCH.h * 0.66, homeX: 540, homeY: PITCH.h * 0.70, vx: 0, vy: 0, baseSpeed: 4.10, speed: 4.10, dirX: 1, dirY: 0, number: 10 },
 
-  // TIME VERMELHO (Direita -> Ataca para Esquerda)
-  { id: 5, team: "away", role: "gk",  x: PITCH.w - 64,  y: PITCH.h / 2, homeX: PITCH.w - 64,  homeY: PITCH.h / 2, vx: 0, vy: 0, speed: 4.4, diveTimer: 0, diveDirY: 0, dirX: -1, dirY: 0, number: 1 },
-  { id: 6, team: "away", role: "def", x: PITCH.w - 260, y: PITCH.h * 0.32, homeX: PITCH.w - 260, homeY: PITCH.h * 0.32, vx: 0, vy: 0, speed: 3.5, dirX: -1, dirY: 0, number: 2 },
-  { id: 7, team: "away", role: "def", x: PITCH.w - 260, y: PITCH.h * 0.68, homeX: PITCH.w - 260, homeY: PITCH.h * 0.68, vx: 0, vy: 0, speed: 3.5, dirX: -1, dirY: 0, number: 5 },
-  { id: 8, team: "away", role: "atk", x: PITCH.w - 450, y: PITCH.h * 0.34, homeX: PITCH.w - 540, homeY: PITCH.h * 0.30, vx: 0, vy: 0, speed: 3.7, dirX: -1, dirY: 0, number: 7 },
-  { id: 9, team: "away", role: "atk", x: PITCH.w - 450, y: PITCH.h * 0.66, homeX: PITCH.w - 540, homeY: PITCH.h * 0.70, vx: 0, vy: 0, speed: 3.65, dirX: -1, dirY: 0, number: 11 }
+  // TIME ADVERSÁRIO (Direita -> Ataca para Esquerda)
+  { id: 5, team: "away", role: "gk",  x: PITCH.w - 64,  y: PITCH.h / 2, homeX: PITCH.w - 64,  homeY: PITCH.h / 2, vx: 0, vy: 0, baseSpeed: 4.4, speed: 4.4, diveTimer: 0, dirX: -1, dirY: 0, number: 1 },
+  { id: 6, team: "away", role: "def", x: PITCH.w - 260, y: PITCH.h * 0.32, homeX: PITCH.w - 260, homeY: PITCH.h * 0.32, vx: 0, vy: 0, baseSpeed: 3.5, speed: 3.5, dirX: -1, dirY: 0, number: 2 },
+  { id: 7, team: "away", role: "def", x: PITCH.w - 260, y: PITCH.h * 0.68, homeX: PITCH.w - 260, homeY: PITCH.h * 0.68, vx: 0, vy: 0, baseSpeed: 3.5, speed: 3.5, dirX: -1, dirY: 0, number: 5 },
+  { id: 8, team: "away", role: "atk", x: PITCH.w - 450, y: PITCH.h * 0.34, homeX: PITCH.w - 540, homeY: PITCH.h * 0.30, vx: 0, vy: 0, baseSpeed: 3.7, speed: 3.7, dirX: -1, dirY: 0, number: 7 },
+  { id: 9, team: "away", role: "atk", x: PITCH.w - 450, y: PITCH.h * 0.66, homeX: PITCH.w - 540, homeY: PITCH.h * 0.70, vx: 0, vy: 0, baseSpeed: 3.65, speed: 3.65, dirX: -1, dirY: 0, number: 11 }
 ];
+
+function startNewMatch() {
+  const diff = DIFFICULTIES[matchConfig.difficulty];
+
+  // Atualiza HUD com nomes e cores escolhidas
+  document.getElementById("hudHomeName").textContent = matchConfig.homeTeam.name;
+  document.getElementById("hudAwayName").textContent = matchConfig.awayTeam.name;
+  document.getElementById("hudHomeBadge").style.background = matchConfig.homeTeam.fill;
+  document.getElementById("hudAwayBadge").style.background = matchConfig.awayTeam.fill;
+  document.getElementById("ftHomeName").textContent = matchConfig.homeTeam.name;
+  document.getElementById("ftAwayName").textContent = matchConfig.awayTeam.name;
+
+  // Aplica velocidade conforme dificuldade
+  players.forEach(p => {
+    if (p.team === "away") {
+      p.speed = p.role === "gk" ? diff.awayGkSpeed : p.baseSpeed * diff.aiSpeedMult;
+    } else {
+      p.speed = p.baseSpeed;
+    }
+  });
+
+  state.scoreHome = 0;
+  state.scoreAway = 0;
+  state.matchMinutes = 0;
+  state.half = 1;
+  state.matchEnded = false;
+  state.pausedEvent = false;
+  state.inMenu = false;
+
+  document.getElementById("scoreHome").textContent = "0";
+  document.getElementById("scoreAway").textContent = "0";
+  document.getElementById("matchStatus").textContent = `1º TEMPO • ${diff.label}`;
+  document.getElementById("fullTimeModal").classList.remove("open");
+  document.getElementById("startScreen").classList.add("hidden");
+
+  resetKickoff("home");
+}
+
+function openStartMenu() {
+  state.inMenu = true;
+  document.getElementById("fullTimeModal").classList.remove("open");
+  document.getElementById("startScreen").classList.remove("hidden");
+  updateCoinsDisplay();
+  renderColorSwatches();
+}
+
+document.getElementById("btnStartMatch").addEventListener("click", startNewMatch);
+document.getElementById("btnNextMatch").addEventListener("click", startNewMatch);
+document.getElementById("btnBackMenu").addEventListener("click", openStartMenu);
+document.getElementById("btnFtMenu").addEventListener("click", openStartMenu);
 
 // ================= INPUT =================
 const keys = {};
 const joy = { x: 0, y: 0, active: false };
 
 window.addEventListener("keydown", (e) => {
-  // Se estiver remapeando tecla no menu
   if (listeningAction) {
     e.preventDefault();
     keybinds[listeningAction] = e.code;
@@ -147,7 +307,7 @@ window.addEventListener("keydown", (e) => {
   }
   keys[e.code] = true;
 
-  if (keysModal.classList.contains("open")) return;
+  if (state.inMenu || keysModal.classList.contains("open")) return;
 
   if (e.code === keybinds.tackle) actionTackle();
   if (e.code === keybinds.pass) actionShortPass();
@@ -232,7 +392,7 @@ function showEventBanner(text, duration = 1000, callback = null) {
   }, duration);
 }
 
-// ================= AÇÕES DEDICADAS (Z, X, C, V, E) =================
+// ================= AÇÕES DEDICADAS =================
 function switchToClosestBlue() {
   let bestIdx = state.controlledIdx;
   let bestDist = Infinity;
@@ -267,12 +427,10 @@ function canControlledKick() {
   return Math.hypot(ball.x - c.x, ball.y - c.y) <= 28 && ball.z < 18 && (!ball.owner || ball.owner.team === "home");
 }
 
-// Z: ROUBAR BOLA / BOTE
 function actionTackle() {
-  if (state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
+  if (state.inMenu || state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
   const controlled = players[state.controlledIdx];
 
-  // Se estiver longe da bola, primeiro seleciona o defensor mais próximo e dá o bote
   if (Math.hypot(ball.x - controlled.x, ball.y - controlled.y) > 95) {
     switchToClosestBlue();
   }
@@ -282,7 +440,6 @@ function actionTackle() {
   tackler.x += Math.cos(angle) * 32;
   tackler.y += Math.sin(angle) * 32;
 
-  // Se alcançou a bola durante o bote, rouba imediatamente!
   if (Math.hypot(ball.x - tackler.x, ball.y - tackler.y) < 28 && ball.z < 16) {
     ball.owner = tackler;
     ball.lastTouchTeam = "home";
@@ -291,9 +448,8 @@ function actionTackle() {
   }
 }
 
-// X: PASSE RASTEIRO CURTO
 function actionShortPass() {
-  if (state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
+  if (state.inMenu || state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
   const controlled = players[state.controlledIdx];
 
   if (!canControlledKick()) {
@@ -331,14 +487,12 @@ function actionShortPass() {
   }
 }
 
-// C: CHUTE LONGO / LANÇAMENTO ALTO (VIRADA DE JOGO OU PROFUNDIDADE)
 function actionLongPass() {
-  if (state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
+  if (state.inMenu || state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
   const controlled = players[state.controlledIdx];
 
   if (!canControlledKick()) return;
 
-  // Procura o companheiro mais adiantado no ataque
   let bestTarget = null;
   let bestX = -Infinity;
   players.forEach((mate) => {
@@ -357,20 +511,17 @@ function actionLongPass() {
     launchBallFrom(controlled, Math.cos(angle) * power, Math.sin(angle) * power, 4.4, 22);
     state.controlledIdx = bestTarget.id;
   } else {
-    // Chutão longo para frente na direção que está olhando
     launchBallFrom(controlled, controlled.dirX * 15.5, controlled.dirY * 15.5, 4.5, 22);
   }
 }
 
-// V (OU ESPAÇO): CHUTE DIRETO AO GOL
 function actionShootGoal() {
-  if (state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
+  if (state.inMenu || state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
   const controlled = players[state.controlledIdx];
 
   if (!canControlledKick()) return;
 
   const goalX = PITCH.w - PITCH.pad + 10;
-  // Mira no canto conforme a inclinação vertical do jogador
   const aimY = (PITCH.h / 2) + controlled.dirY * (PITCH.goalH * 0.43);
   const angle = Math.atan2(aimY - controlled.y, goalX - controlled.x);
   launchBallFrom(controlled, Math.cos(angle) * 16.5, Math.sin(angle) * 16.5, 2.7, 24);
@@ -413,27 +564,26 @@ function handleBallOutOfBounds() {
   const goalBot = PITCH.h / 2 + PITCH.goalH / 2 + 4;
   const inGoalY = ball.y >= goalTop && ball.y <= goalBot;
 
-  // 1. GOL!
   if (ball.x <= PITCH.pad && inGoalY) {
     state.scoreAway++;
     document.getElementById("scoreAway").textContent = state.scoreAway;
-    showEventBanner("GOOOOL DO VERMELHO!", 1400, () => resetKickoff("home"));
+    showEventBanner(`GOOOOL DO ${matchConfig.awayTeam.name}!`, 1400, () => resetKickoff("home"));
     return true;
   }
   if (ball.x >= PITCH.w - PITCH.pad && inGoalY) {
     state.scoreHome++;
     document.getElementById("scoreHome").textContent = state.scoreHome;
-    showEventBanner("GOOOOL DO AZUL!", 1400, () => resetKickoff("away"));
+    showEventBanner(`GOOOOL DO ${matchConfig.homeTeam.name}!`, 1400, () => resetKickoff("away"));
     return true;
   }
 
-  // 2. LATERAL
   if (ball.y < PITCH.pad || ball.y > PITCH.h - PITCH.pad) {
     const throwTeam = ball.lastTouchTeam === "home" ? "away" : "home";
+    const teamLabel = throwTeam === "home" ? matchConfig.homeTeam.name : matchConfig.awayTeam.name;
     const clampY = ball.y < PITCH.pad ? PITCH.pad + 12 : PITCH.h - PITCH.pad - 12;
     const clampX = Math.max(PITCH.pad + 35, Math.min(PITCH.w - PITCH.pad - 35, ball.x));
 
-    showEventBanner(`LATERAL (${throwTeam === "home" ? "AZUL" : "VERMELHO"})`, 750, () => {
+    showEventBanner(`LATERAL (${teamLabel})`, 750, () => {
       const taker = players.find(p => p.team === throwTeam && p.role !== "gk");
       if (taker) {
         taker.x = clampX;
@@ -450,7 +600,6 @@ function handleBallOutOfBounds() {
     return true;
   }
 
-  // 3. LINHA DE FUNDO ESQUERDA
   if (ball.x < PITCH.pad) {
     if (ball.lastTouchTeam === "away") {
       showEventBanner("TIRO DE META", 750, () => {
@@ -472,7 +621,6 @@ function handleBallOutOfBounds() {
     return true;
   }
 
-  // 4. LINHA DE FUNDO DIREITA
   if (ball.x > PITCH.w - PITCH.pad) {
     if (ball.lastTouchTeam === "home") {
       showEventBanner("TIRO DE META", 750, () => {
@@ -484,7 +632,7 @@ function handleBallOutOfBounds() {
       });
     } else {
       const cornerY = ball.y < PITCH.h / 2 ? PITCH.pad + 14 : PITCH.h - PITCH.pad - 14;
-      showEventBanner("ESCANTEIO AZUL", 750, () => {
+      showEventBanner(`ESCANTEIO ${matchConfig.homeTeam.name}`, 750, () => {
         const taker = players[3];
         taker.x = PITCH.w - PITCH.pad - 14;
         taker.y = cornerY;
@@ -503,21 +651,23 @@ function finishMatch() {
   state.matchEnded = true;
   const h = state.scoreHome;
   const a = state.scoreAway;
+  const diff = DIFFICULTIES[matchConfig.difficulty];
 
   let title = "EMPATE";
-  let matchReward = 25;
+  let baseReward = 25;
   if (h > a) {
     title = "VITÓRIA!";
-    matchReward = 60;
+    baseReward = 60;
   } else if (h < a) {
     title = "DERROTA";
-    matchReward = 15;
+    baseReward = 15;
   }
 
-  const goalReward = h * 10;
+  const matchReward = Math.round(baseReward * diff.rewardMult);
+  const goalReward = Math.round(h * 10 * diff.rewardMult);
   savedCoins += matchReward + goalReward;
   localStorage.setItem("dls_web_coins", String(savedCoins));
-  document.getElementById("clubCoins").textContent = savedCoins;
+  updateCoinsDisplay();
 
   document.getElementById("ftResultTitle").textContent = title;
   document.getElementById("ftFinalScore").textContent = `${h} - ${a}`;
@@ -527,36 +677,24 @@ function finishMatch() {
   document.getElementById("fullTimeModal").classList.add("open");
 }
 
-document.getElementById("btnNextMatch").addEventListener("click", () => {
-  state.scoreHome = 0;
-  state.scoreAway = 0;
-  state.matchMinutes = 0;
-  state.half = 1;
-  state.matchEnded = false;
-  document.getElementById("scoreHome").textContent = "0";
-  document.getElementById("scoreAway").textContent = "0";
-  document.getElementById("matchStatus").textContent = "1º TEMPO";
-  document.getElementById("fullTimeModal").classList.remove("open");
-  resetKickoff("home");
-});
-
 // ================= LOOP PRINCIPAL (60 FPS) =================
 function update() {
-  if (state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
+  if (state.inMenu || state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
+
+  const diff = DIFFICULTIES[matchConfig.difficulty];
 
   if (ball.ignoreTimer > 0) {
     ball.ignoreTimer--;
     if (ball.ignoreTimer === 0) ball.ignoreOwner = null;
   }
 
-  // TEMPO EM 2X (90' em ~45 segundos)
   state.matchMinutes += 2 / 60;
   const displayMin = Math.min(90, Math.floor(state.matchMinutes));
   document.getElementById("matchClock").textContent = `${displayMin.toString().padStart(2, "0")}'`;
 
   if (state.half === 1 && displayMin >= 45) {
     state.half = 2;
-    document.getElementById("matchStatus").textContent = "2º TEMPO";
+    document.getElementById("matchStatus").textContent = `2º TEMPO • ${diff.label}`;
     showEventBanner("INTERVALO • 2º TEMPO", 1200, () => resetKickoff("away"));
     return;
   }
@@ -598,7 +736,6 @@ function update() {
           }
         }
       } else {
-        // IA DE GOLEIRO COM PREVISÃO DE TRAJETÓRIA DO CHUTE
         let desiredY = ball.y;
         const shotComingToHome = p.team === "home" && ball.vx < -2;
         const shotComingToAway = p.team === "away" && ball.vx > 2;
@@ -619,27 +756,26 @@ function update() {
           moveY = Math.sign(dy) * Math.min(1, Math.abs(dy) / 10);
         }
 
-        // Ativa mergulho (ponte) se a bola estiver chegando rápido perto do gol
         if (!ball.owner && Math.abs(ball.x - p.x) < 95 && Math.abs(dy) > 12 && p.diveTimer === 0) {
           p.diveTimer = 18;
-          p.diveDirY = Math.sign(dy);
         }
       }
     } else {
-      // IA de linha
-      const isBlue = p.team === "home";
-      const attackDir = isBlue ? 1 : -1;
+      const isHome = p.team === "home";
+      const attackDir = isHome ? 1 : -1;
 
       if (ball.owner === p) {
-        const targetGoalX = isBlue ? PITCH.w - PITCH.pad : PITCH.pad;
+        const targetGoalX = isHome ? PITCH.w - PITCH.pad : PITCH.pad;
         const targetGoalY = PITCH.h / 2 + Math.sin(state.matchMinutes * 0.25 + p.id) * 45;
         const ang = Math.atan2(targetGoalY - p.y, targetGoalX - p.x);
         moveX = Math.cos(ang);
         moveY = Math.sin(ang);
 
-        if (Math.abs(targetGoalX - p.x) < 240 && Math.random() < 0.045) {
+        const shootDist = !isHome && matchConfig.difficulty === "hard" ? 280 : 240;
+        const shotPow = isHome ? 15 : diff.aiShotPower;
+        if (Math.abs(targetGoalX - p.x) < shootDist && Math.random() < 0.048) {
           const shotAng = Math.atan2((PITCH.h / 2 + (Math.random() - 0.5) * 95) - p.y, targetGoalX - p.x);
-          launchBallFrom(p, Math.cos(shotAng) * 15, Math.sin(shotAng) * 15, 2.5, 22);
+          launchBallFrom(p, Math.cos(shotAng) * shotPow, Math.sin(shotAng) * shotPow, 2.5, 22);
         }
       } else {
         let closestInTeam = true;
@@ -651,11 +787,12 @@ function update() {
         });
 
         const teamHasBall = ball.owner && ball.owner.team === p.team;
+        const pressFactor = isHome ? 0.92 : diff.aiPressRate;
 
         if (!teamHasBall && closestInTeam) {
           const ang = Math.atan2(ball.y - p.y, ball.x - p.x);
-          moveX = Math.cos(ang) * 0.92;
-          moveY = Math.sin(ang) * 0.92;
+          moveX = Math.cos(ang) * pressFactor;
+          moveY = Math.sin(ang) * pressFactor;
         } else {
           const shiftX = (ball.x - PITCH.w / 2) * 0.45 + (teamHasBall ? attackDir * 70 : -attackDir * 40);
           const targetX = Math.max(PITCH.pad + 40, Math.min(PITCH.w - PITCH.pad - 40, p.homeX + shiftX));
@@ -695,9 +832,9 @@ function update() {
     if (distToBall < reachRadius && ball.z < catchHeight) {
       if (!ball.owner) {
         const ballSpeed = Math.hypot(ball.vx, ball.vy);
+        const saveChance = p.team === "home" ? 0.68 : diff.awayGkSaveChance;
 
-        // DEFESA DO GOLEIRO: Se o chute vier muito forte, rebate para fora/escanteio; senão encaixa!
-        if (p.role === "gk" && ballSpeed > 13.5 && Math.random() < 0.65) {
+        if (p.role === "gk" && ballSpeed > 13.0 && Math.random() < saveChance) {
           const deflectDirX = p.team === "home" ? 1 : -1;
           launchBallFrom(p, deflectDirX * 5.5, (Math.random() < 0.5 ? -1 : 1) * 9.5, 2.2, 25);
           showEventBanner("DEFESAAÇA DO GOLEIRO!", 650);
@@ -708,14 +845,16 @@ function update() {
           ball.vy = 0;
           if (p.role === "gk") ball.gkHoldTimer = 28;
         }
-      } else if (ball.owner.team !== p.team && ball.owner.role !== "gk" && Math.random() < 0.08) {
-        ball.owner = p;
-        ball.lastTouchTeam = p.team;
+      } else if (ball.owner.team !== p.team && ball.owner.role !== "gk") {
+        const stealProb = p.team === "away" ? diff.aiStealChance : 0.08;
+        if (Math.random() < stealProb) {
+          ball.owner = p;
+          ball.lastTouchTeam = p.team;
+        }
       }
     }
   });
 
-  // Física da Bola
   if (ball.owner) {
     ball.x = ball.owner.x + ball.owner.dirX * 13;
     ball.y = ball.owner.y + ball.owner.dirY * 13;
@@ -778,6 +917,7 @@ function drawPlayersAndBall() {
 
   renderList.forEach(p => {
     const isControlled = p.id === state.controlledIdx;
+    const teamStyle = p.team === "home" ? matchConfig.homeTeam : matchConfig.awayTeam;
 
     if (isControlled) {
       ctx.beginPath();
@@ -792,7 +932,6 @@ function drawPlayersAndBall() {
     ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
     ctx.fill();
 
-    // Efeito visual de ponte do goleiro
     const isDiving = p.role === "gk" && p.diveTimer > 0;
     ctx.beginPath();
     if (isDiving) {
@@ -800,15 +939,13 @@ function drawPlayersAndBall() {
     } else {
       ctx.arc(p.x, p.y - 2, 13, 0, Math.PI * 2);
     }
-    ctx.fillStyle = p.role === "gk"
-      ? (p.team === "home" ? "#059669" : "#d97706")
-      : (p.team === "home" ? "#2563eb" : "#dc2626");
+    ctx.fillStyle = p.role === "gk" ? teamStyle.gk : teamStyle.fill;
     ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = p.role === "gk" ? "#ffffff" : teamStyle.stroke;
     ctx.stroke();
 
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = p.role === "gk" ? "#ffffff" : teamStyle.text;
     ctx.font = "bold 11px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
