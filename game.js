@@ -2,14 +2,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
-  // Bloqueia pinch-zoom no Safari/Chrome mobile para jogar com dois dedos sem dar zoom acidental
+  // Bloqueia pinch-zoom no Safari/Chrome mobile
   document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
   document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
   document.addEventListener("touchmove", (e) => {
     if (e.touches && e.touches.length > 1) e.preventDefault();
   }, { passive: false });
 
-  // Dimensões lógicas do gramado (campo amplo estilo estádio 11v11)
   const PITCH = {
     w: 1400,
     h: 840,
@@ -18,7 +17,6 @@ document.addEventListener("DOMContentLoaded", () => {
     goalDepth: 36
   };
 
-  // Câmera responsiva que preenche 100% da tela e ajusta o zoom conforme a orientação (retrato/paisagem)
   const camera = {
     x: PITCH.w / 2,
     y: PITCH.h / 2,
@@ -47,51 +45,83 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   updateCoinsDisplay();
 
+  // ================= TAMANHO DOS BOTÕES E DO ANALÓGICO =================
+  let uiPrefs = {
+    btnScale: 100,
+    joyScale: 100,
+    ...JSON.parse(localStorage.getItem("dls_web_uiprefs") || "{}")
+  };
+
+  function applyControlSizes() {
+    document.documentElement.style.setProperty("--btn-scale", (uiPrefs.btnScale / 100).toFixed(2));
+    document.documentElement.style.setProperty("--joy-scale", (uiPrefs.joyScale / 100).toFixed(2));
+    const btnSlider = document.getElementById("btnScaleSlider");
+    const joySlider = document.getElementById("joyScaleSlider");
+    if (btnSlider) btnSlider.value = uiPrefs.btnScale;
+    if (joySlider) joySlider.value = uiPrefs.joyScale;
+    document.getElementById("btnScaleVal").textContent = `${uiPrefs.btnScale}%`;
+    document.getElementById("joyScaleVal").textContent = `${uiPrefs.joyScale}%`;
+  }
+
+  document.getElementById("btnScaleSlider").addEventListener("input", (e) => {
+    uiPrefs.btnScale = parseInt(e.target.value, 10);
+    localStorage.setItem("dls_web_uiprefs", JSON.stringify(uiPrefs));
+    applyControlSizes();
+  });
+
+  document.getElementById("joyScaleSlider").addEventListener("input", (e) => {
+    uiPrefs.joyScale = parseInt(e.target.value, 10);
+    localStorage.setItem("dls_web_uiprefs", JSON.stringify(uiPrefs));
+    applyControlSizes();
+  });
+
+  applyControlSizes();
+
   // ================= TIMES POR COR & DIFICULDADES =================
   const TEAM_COLORS = [
-    { id: "blue",   name: "AZUL",     fill: "#2563eb", stroke: "#ffffff", text: "#ffffff", gk: "#059669" },
-    { id: "white",  name: "BRANCO",   fill: "#f8fafc", stroke: "#1e293b", text: "#0f172a", gk: "#0284c7" },
-    { id: "red",    name: "VERMELHO", fill: "#dc2626", stroke: "#ffffff", text: "#ffffff", gk: "#d97706" },
-    { id: "green",  name: "VERDE",    fill: "#16a34a", stroke: "#ffffff", text: "#ffffff", gk: "#7c3aed" },
-    { id: "black",  name: "PRETO",    fill: "#18181b", stroke: "#facc15", text: "#ffffff", gk: "#0d9488" },
-    { id: "yellow", name: "AMARELO",  fill: "#eab308", stroke: "#1e293b", text: "#0f172a", gk: "#2563eb" },
-    { id: "orange", name: "LARANJA",  fill: "#ea580c", stroke: "#ffffff", text: "#ffffff", gk: "#4f46e5" },
-    { id: "purple", name: "ROXO",     fill: "#7e22ce", stroke: "#ffffff", text: "#ffffff", gk: "#059669" }
+    { id: "blue",   name: "AZUL",     fill: "#2563eb", shorts: "#ffffff", stroke: "#1e3a8a", text: "#ffffff", gk: "#059669" },
+    { id: "white",  name: "BRANCO",   fill: "#f8fafc", shorts: "#1e293b", stroke: "#334155", text: "#0f172a", gk: "#0284c7" },
+    { id: "red",    name: "VERMELHO", fill: "#dc2626", shorts: "#ffffff", stroke: "#7f1d1d", text: "#ffffff", gk: "#d97706" },
+    { id: "green",  name: "VERDE",    fill: "#16a34a", shorts: "#ffffff", stroke: "#14532d", text: "#ffffff", gk: "#7c3aed" },
+    { id: "black",  name: "PRETO",    fill: "#18181b", shorts: "#facc15", stroke: "#000000", text: "#ffffff", gk: "#0d9488" },
+    { id: "yellow", name: "AMARELO",  fill: "#eab308", shorts: "#1d4ed8", stroke: "#854d0e", text: "#0f172a", gk: "#2563eb" },
+    { id: "orange", name: "LARANJA",  fill: "#ea580c", shorts: "#18181b", stroke: "#7c2d12", text: "#ffffff", gk: "#4f46e5" },
+    { id: "purple", name: "ROXO",     fill: "#7e22ce", shorts: "#ffffff", stroke: "#4c1d95", text: "#ffffff", gk: "#059669" }
   ];
 
-  // Ritmo realista de futebol de campo (cadência natural, sem corrida de futsal)
+  // Goleiros e IA equilibrados (não deixam gol entrar sem ângulo nem entregam bola no pé)
   const DIFFICULTIES = {
     easy: {
       label: "EASY",
-      aiSpeedMult: 0.78,
-      aiPressRate: 0.65,
-      aiPassChance: 0.032,
-      aiShotPower: 10.5,
-      aiStealChance: 0.018,
-      awayGkSpeed: 1.6,
-      awayGkSaveChance: 0.22,
+      aiSpeedMult: 0.84,
+      aiPressRate: 0.72,
+      aiPassChance: 0.036,
+      aiShotPower: 11.2,
+      aiStealChance: 0.025,
+      awayGkSpeed: 2.1,
+      awayGkSaveBase: 0.45,
       rewardMult: 0.8
     },
     medium: {
       label: "MEDIUM",
-      aiSpeedMult: 0.94,
-      aiPressRate: 0.82,
-      aiPassChance: 0.045,
-      aiShotPower: 12.2,
-      aiStealChance: 0.036,
-      awayGkSpeed: 2.1,
-      awayGkSaveChance: 0.35,
+      aiSpeedMult: 0.96,
+      aiPressRate: 0.86,
+      aiPassChance: 0.048,
+      aiShotPower: 12.8,
+      aiStealChance: 0.045,
+      awayGkSpeed: 2.6,
+      awayGkSaveBase: 0.58,
       rewardMult: 1.0
     },
     hard: {
       label: "HARD",
-      aiSpeedMult: 1.06,
-      aiPressRate: 0.96,
-      aiPassChance: 0.058,
-      aiShotPower: 13.8,
-      aiStealChance: 0.065,
-      awayGkSpeed: 2.6,
-      awayGkSaveChance: 0.48,
+      aiSpeedMult: 1.07,
+      aiPressRate: 0.98,
+      aiPassChance: 0.062,
+      aiShotPower: 14.5,
+      aiStealChance: 0.075,
+      awayGkSpeed: 3.1,
+      awayGkSaveBase: 0.70,
       rewardMult: 1.5
     }
   };
@@ -153,7 +183,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   renderColorSwatches();
 
-  // ================= 3 BOTÕES DINÂMICOS (ATAQUE <-> DEFESA) =================
+  // ================= 3 BOTÕES DINÂMICOS (ATAQUE <-> DEFESA) & BARRA DE FORÇA =================
   const DEFAULT_KEYBINDS = {
     btn1: "KeyX", // Passe / Pressão
     btn2: "KeyC", // Longo / Carrinho
@@ -164,6 +194,13 @@ document.addEventListener("DOMContentLoaded", () => {
   let listeningAction = null;
   let currentControlMode = "attack";
   let isPressingActive = false;
+
+  // Sistema de carregamento de força (toque rápido vs segurar)
+  const chargeState = {
+    active: false,
+    type: null, // "pass" | "shoot"
+    power: 0    // 0.0 a 1.0
+  };
 
   function formatKeyLabel(code) {
     if (!code) return "-";
@@ -189,9 +226,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (hint) {
       hint.innerHTML =
         `<strong>Setas / WASD:</strong> Mover • ` +
-        `<strong>${formatKeyLabel(keybinds.btn1)}:</strong> Passe / Pressão • ` +
+        `<strong>${formatKeyLabel(keybinds.btn1)} (Segurar):</strong> Passe / Pressão • ` +
         `<strong>${formatKeyLabel(keybinds.btn2)}:</strong> Longo / Carrinho • ` +
-        `<strong>${formatKeyLabel(keybinds.btn3)} / Espaço:</strong> Chute / Trocar`;
+        `<strong>${formatKeyLabel(keybinds.btn3)} (Segurar):</strong> Chute / Trocar`;
     }
   }
 
@@ -204,6 +241,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const newMode = weHaveBall ? "attack" : "defense";
     if (newMode === currentControlMode) return;
     currentControlMode = newMode;
+    chargeState.active = false;
+    chargeState.power = 0;
 
     const b1 = document.getElementById("btnAction1");
     const b2 = document.getElementById("btnAction2");
@@ -213,16 +252,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const t3 = document.getElementById("txt-btn3");
 
     if (newMode === "attack") {
-      b1.className = "act-btn mode-atk-pass";
-      b2.className = "act-btn mode-atk-long";
-      b3.className = "act-btn mode-atk-shoot";
+      b1.className = "act-btn mode-atk-pass pos-bottom-left";
+      b2.className = "act-btn mode-atk-long pos-top-right";
+      b3.className = "act-btn mode-atk-shoot pos-bottom-right";
       t1.textContent = "PASSE";
       t2.textContent = "LONGO";
       t3.textContent = "CHUTE";
     } else {
-      b1.className = "act-btn mode-def-press";
-      b2.className = "act-btn mode-def-slide";
-      b3.className = "act-btn mode-def-switch";
+      b1.className = "act-btn mode-def-press pos-bottom-left";
+      b2.className = "act-btn mode-def-slide pos-top-right";
+      b3.className = "act-btn mode-def-switch pos-bottom-right";
       t1.textContent = "PRESSÃO";
       t2.textContent = "CARRINHO";
       t3.textContent = "TROCAR";
@@ -243,8 +282,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("btnResetKeys").addEventListener("click", () => {
     keybinds = { ...DEFAULT_KEYBINDS };
+    uiPrefs = { btnScale: 100, joyScale: 100 };
     localStorage.setItem("dls_web_keybinds", JSON.stringify(keybinds));
+    localStorage.setItem("dls_web_uiprefs", JSON.stringify(uiPrefs));
     listeningAction = null;
+    applyControlSizes();
     refreshKeybindUI();
   });
 
@@ -277,6 +319,7 @@ document.addEventListener("DOMContentLoaded", () => {
     vx: 0,
     vy: 0,
     vz: 0,
+    spin: 0, // Efeito curva Magnus
     radius: 7.5,
     owner: null,
     lastTouchTeam: "home",
@@ -284,7 +327,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ignoreTimer: 0
   };
 
-  // Velocidades naturais de campo grande (2.4 a 2.75 px/frame)
+  const SKIN_TONES = ["#f1c27d", "#e0ac69", "#c68642", "#8d5524", "#ffdbac"];
+  const HAIR_COLORS = ["#18181b", "#3f2a1d", "#78350f", "#eab308", "#27272a"];
+
   function build11v11Roster() {
     const midY = PITCH.h / 2;
     const W = PITCH.w;
@@ -318,13 +363,17 @@ document.addEventListener("DOMContentLoaded", () => {
       { id: 21, team: "away", role: "atk", homeX: W - 605,  homeY: H * 0.81,  baseSpeed: 2.56, number: 11 }
     ];
 
-    return [...homePlayers, ...awayPlayers].map(p => ({
+    return [...homePlayers, ...awayPlayers].map((p, idx) => ({
       ...p,
       x: p.homeX,
       y: p.homeY,
       vx: 0,
       vy: 0,
       speed: p.baseSpeed,
+      skin: SKIN_TONES[idx % SKIN_TONES.length],
+      hair: HAIR_COLORS[(idx * 2) % HAIR_COLORS.length],
+      stridePhase: idx * 0.9,
+      kickAnim: 0,
       holdTicks: 0,
       diveTimer: 0,
       slideTimer: 0,
@@ -441,6 +490,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ball.vx = 0;
     ball.vy = 0;
     ball.vz = 0;
+    ball.spin = 0;
     ball.owner = null;
     ball.lastTouchTeam = team;
     ball.ignoreOwner = null;
@@ -572,33 +622,59 @@ document.addEventListener("DOMContentLoaded", () => {
       const targetDef = defenders[Math.floor(Math.random() * defenders.length)] || players.find(p => p.team === team && p !== taker);
       if (targetDef) {
         const ang = Math.atan2(targetDef.y - taker.y, targetDef.x - taker.x);
-        const pow = useLong ? 11.5 : 8.5;
-        launchBallFrom(taker, Math.cos(ang) * pow, Math.sin(ang) * pow, useLong ? 3.2 : 0.3, 28);
+        const pow = useLong ? 9.5 : 6.8;
+        launchBallFrom(taker, Math.cos(ang) * pow, Math.sin(ang) * pow, useLong ? 3.0 : 0.2, 28);
         if (team === "home") state.controlledIdx = targetDef.id;
       }
       return;
     }
 
-    const receiver = findBestPassTarget(taker, team === "home" ? getInputVector() : { x: -1, y: (Math.random() - 0.5) }, useLong ? 500 : 380);
+    const receiver = findBestPassTarget(taker, team === "home" ? getInputVector() : { x: -1, y: (Math.random() - 0.5) }, useLong ? 500 : 380, true);
     if (receiver) {
       const ang = Math.atan2(receiver.y - taker.y, receiver.x - taker.x);
       const dist = Math.hypot(receiver.x - taker.x, receiver.y - taker.y);
       const pow = useLong
-        ? Math.min(12.8, Math.max(9.2, dist * 0.026))
-        : Math.min(10.5, Math.max(7.2, dist * 0.025));
-      launchBallFrom(taker, Math.cos(ang) * pow, Math.sin(ang) * pow, useLong ? 3.4 : 0.3, 24);
+        ? Math.min(10.8, Math.max(7.8, dist * 0.022))
+        : Math.min(8.4, Math.max(5.8, dist * 0.021));
+      launchBallFrom(taker, Math.cos(ang) * pow, Math.sin(ang) * pow, useLong ? 3.2 : 0.2, 24);
       if (team === "home") state.controlledIdx = receiver.id;
     } else {
       const dirX = team === "home" ? 1 : -1;
-      launchBallFrom(taker, dirX * 8.8, 0, 0.3, 24);
+      launchBallFrom(taker, dirX * 7.2, 0, 0.2, 24);
     }
 
     taker.x = Math.max(PITCH.pad + 14, Math.min(PITCH.w - PITCH.pad - 14, taker.x));
     taker.y = Math.max(PITCH.pad + 14, Math.min(PITCH.h - PITCH.pad - 14, taker.y));
   }
 
-  // ================= PASSE ORIENTADO INTELIGENTE =================
-  function findBestPassTarget(passer, inputVec, maxRange = 430) {
+  // ================= VERIFICAÇÃO DE LINHA DE PASSE & PASSE ORIENTADO =================
+  function isPassLaneBlocked(passer, receiver) {
+    const ax = passer.x;
+    const ay = passer.y;
+    const bx = receiver.x;
+    const by = receiver.y;
+    const abx = bx - ax;
+    const aby = by - ay;
+    const abLenSq = abx * abx + aby * aby;
+    if (abLenSq < 1) return false;
+
+    for (let i = 0; i < players.length; i++) {
+      const opp = players[i];
+      if (opp.team === passer.team || opp.role === "gk") continue;
+      const t = ((opp.x - ax) * abx + (opp.y - ay) * aby) / abLenSq;
+      if (t > 0.12 && t < 0.92) {
+        const projX = ax + t * abx;
+        const projY = ay + t * aby;
+        if (Math.hypot(opp.x - projX, opp.y - projY) < 28) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // throughMode = false -> toca no companheiro mais próximo; true -> enfiada entre linhas mais distante
+  function findBestPassTarget(passer, inputVec, maxRange = 430, checkObstacles = false, throughMode = false) {
     const aimX = Math.hypot(inputVec.x, inputVec.y) > 0.15 ? inputVec.x : passer.dirX;
     const aimY = Math.hypot(inputVec.x, inputVec.y) > 0.15 ? inputVec.y : passer.dirY;
     const aimLen = Math.hypot(aimX, aimY) || 1;
@@ -613,11 +689,16 @@ document.addEventListener("DOMContentLoaded", () => {
       const dx = mate.x - passer.x;
       const dy = mate.y - passer.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 30 || dist > maxRange) return;
+      const minDist = throughMode ? 150 : 32;
+      if (dist < minDist || dist > maxRange) return;
 
       const dot = (dx / dist) * nx + (dy / dist) * ny;
-      if (dot < -0.25) return;
-      const score = dot * 280 - dist * 0.42;
+      if (dot < -0.2) return;
+
+      const blockedPenalty = (checkObstacles && isPassLaneBlocked(passer, mate)) ? -450 : 0;
+      const distWeight = throughMode ? 0.18 : -0.58; // Passe curto favorece o mais próximo; passe carregado favorece quem está mais à frente
+      const score = dot * 290 + dist * distWeight + blockedPenalty;
+
       if (score > bestScore) {
         bestScore = score;
         bestMate = mate;
@@ -639,11 +720,11 @@ document.addEventListener("DOMContentLoaded", () => {
     return bestMate;
   }
 
-  // ================= INPUT & BOTÕES DINÂMICOS =================
+  // ================= INPUT & BARRA DE FORÇA (TOQUE RÁPIDO VS SEGURAR) =================
   const keys = {};
   const joy = { x: 0, y: 0, active: false };
 
-  function handleButton1Press() {
+  function handleButton1Down() {
     if (state.screen !== "playing" || state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
     if (state.setPiece) {
       if (state.setPiece.team === "home") {
@@ -652,7 +733,14 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     if (currentControlMode === "attack") {
-      actionOrientedPass();
+      if (!canControlledKick()) {
+        switchToClosestHome();
+        return;
+      }
+      chargeState.active = true;
+      chargeState.type = "pass";
+      chargeState.power = 0.08;
+      document.getElementById("btnAction1").classList.add("pressed");
     } else {
       isPressingActive = true;
       document.getElementById("btnAction1").classList.add("pressed");
@@ -660,12 +748,18 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function handleButton1Release() {
-    isPressingActive = false;
+  function handleButton1Up() {
     document.getElementById("btnAction1").classList.remove("pressed");
+    isPressingActive = false;
+    if (chargeState.active && chargeState.type === "pass") {
+      const pwr = chargeState.power;
+      chargeState.active = false;
+      chargeState.power = 0;
+      actionOrientedPass(pwr);
+    }
   }
 
-  function handleButton2Press() {
+  function handleButton2Down() {
     if (state.screen !== "playing" || state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
     if (state.setPiece) {
       if (state.setPiece.team === "home") {
@@ -680,7 +774,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function handleButton3Press() {
+  function handleButton3Down() {
     if (state.screen !== "playing" || state.pausedEvent || state.matchEnded || keysModal.classList.contains("open")) return;
     if (state.setPiece) {
       if (state.setPiece.team === "home" && state.setPiece.type !== "throwin") {
@@ -689,9 +783,23 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
     if (currentControlMode === "attack") {
-      actionShootGoal();
+      if (!canControlledKick()) return;
+      chargeState.active = true;
+      chargeState.type = "shoot";
+      chargeState.power = 0.12;
+      document.getElementById("btnAction3").classList.add("pressed");
     } else {
       switchToClosestHome();
+    }
+  }
+
+  function handleButton3Up() {
+    document.getElementById("btnAction3").classList.remove("pressed");
+    if (chargeState.active && chargeState.type === "shoot") {
+      const pwr = chargeState.power;
+      chargeState.active = false;
+      chargeState.power = 0;
+      actionShootGoal(pwr);
     }
   }
 
@@ -708,26 +816,28 @@ document.addEventListener("DOMContentLoaded", () => {
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       e.preventDefault();
     }
+    if (e.repeat) return;
     keys[e.code] = true;
 
     if (state.screen !== "playing" || keysModal.classList.contains("open")) return;
 
-    if (e.code === keybinds.btn1) handleButton1Press();
-    if (e.code === keybinds.btn2) handleButton2Press();
-    if (e.code === keybinds.btn3 || e.code === "Space") handleButton3Press();
+    if (e.code === keybinds.btn1) handleButton1Down();
+    if (e.code === keybinds.btn2) handleButton2Down();
+    if (e.code === keybinds.btn3 || e.code === "Space") handleButton3Down();
   });
 
   window.addEventListener("keyup", (e) => {
     keys[e.code] = false;
-    if (e.code === keybinds.btn1) handleButton1Release();
+    if (e.code === keybinds.btn1) handleButton1Up();
+    if (e.code === keybinds.btn3 || e.code === "Space") handleButton3Up();
   });
 
   const joyZone = document.getElementById("joystickZone");
   const joyStick = document.getElementById("joystickStick");
-  const maxJoyDist = 28;
   let joyTouchId = null;
 
   function updateJoystick(clientX, clientY) {
+    const maxJoyDist = 28 * (uiPrefs.joyScale / 100);
     const rect = joyZone.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
@@ -781,12 +891,16 @@ document.addEventListener("DOMContentLoaded", () => {
   joyZone.addEventListener("touchcancel", resetJoystick);
 
   const btn1El = document.getElementById("btnAction1");
-  btn1El.addEventListener("pointerdown", (e) => { e.preventDefault(); handleButton1Press(); });
-  btn1El.addEventListener("pointerup", handleButton1Release);
-  btn1El.addEventListener("pointerleave", handleButton1Release);
+  btn1El.addEventListener("pointerdown", (e) => { e.preventDefault(); handleButton1Down(); });
+  btn1El.addEventListener("pointerup", handleButton1Up);
+  btn1El.addEventListener("pointercancel", handleButton1Up);
 
-  document.getElementById("btnAction2").addEventListener("pointerdown", (e) => { e.preventDefault(); handleButton2Press(); });
-  document.getElementById("btnAction3").addEventListener("pointerdown", (e) => { e.preventDefault(); handleButton3Press(); });
+  document.getElementById("btnAction2").addEventListener("pointerdown", (e) => { e.preventDefault(); handleButton2Down(); });
+
+  const btn3El = document.getElementById("btnAction3");
+  btn3El.addEventListener("pointerdown", (e) => { e.preventDefault(); handleButton3Down(); });
+  btn3El.addEventListener("pointerup", handleButton3Up);
+  btn3El.addEventListener("pointercancel", handleButton3Up);
 
   function getInputVector() {
     let ix = joy.x;
@@ -804,7 +918,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return { x: ix, y: iy };
   }
 
-  // ================= BANNER DISCRETO APENAS PARA GOLS E INTERVALO =================
+  // ================= BANNER DISCRETO =================
   let bannerTimeout = null;
   function showEventBanner(text, duration = 1100, callback = null) {
     if (bannerTimeout) clearTimeout(bannerTimeout);
@@ -835,11 +949,13 @@ document.addEventListener("DOMContentLoaded", () => {
     state.controlledIdx = bestIdx;
   }
 
-  function launchBallFrom(kicker, vx, vy, vz = 0, ignoreFrames = 24) {
+  function launchBallFrom(kicker, vx, vy, vz = 0, ignoreFrames = 24, spin = 0) {
+    kicker.kickAnim = 14;
     ball.owner = null;
     ball.ignoreOwner = kicker;
     ball.ignoreTimer = ignoreFrames;
     ball.lastTouchTeam = kicker.team;
+    ball.spin = spin;
 
     const speed = Math.hypot(vx, vy) || 1;
     ball.x = kicker.x + (vx / speed) * 16;
@@ -856,24 +972,34 @@ document.addEventListener("DOMContentLoaded", () => {
     return Math.hypot(ball.x - c.x, ball.y - c.y) <= 30 && ball.z < 18 && (!ball.owner || ball.owner.team === "home");
   }
 
-  function actionOrientedPass() {
+  // Passe com sossego (clique rápido = toque curto próximo; segurar = passe entre linhas mais forte)
+  function actionOrientedPass(chargePower = 0.15) {
     const controlled = players[state.controlledIdx];
     if (!canControlledKick()) {
       switchToClosestHome();
       return;
     }
 
-    const bestMate = findBestPassTarget(controlled, getInputVector(), 440);
+    const isThroughPass = chargePower > 0.42;
+    const maxRange = isThroughPass ? 620 : 340;
+    const bestMate = findBestPassTarget(controlled, getInputVector(), maxRange, false, isThroughPass);
+
     if (bestMate) {
-      const targetX = bestMate.x + bestMate.vx * 8;
-      const targetY = bestMate.y + bestMate.vy * 8;
+      // No passe entre linhas, antecipa um pouco à frente do companheiro para ele entrar correndo
+      const lead = isThroughPass ? 34 : 6;
+      const targetX = Math.max(PITCH.pad + 25, Math.min(PITCH.w - PITCH.pad - 25, bestMate.x + bestMate.dirX * lead));
+      const targetY = Math.max(PITCH.pad + 25, Math.min(PITCH.h - PITCH.pad - 25, bestMate.y + bestMate.dirY * lead));
       const angle = Math.atan2(targetY - controlled.y, targetX - controlled.x);
       const dist = Math.hypot(targetX - controlled.x, targetY - controlled.y);
-      const power = Math.min(11.2, Math.max(7.0, dist * 0.025));
-      launchBallFrom(controlled, Math.cos(angle) * power, Math.sin(angle) * power, 0.25, 22);
+
+      // Velocidade calibrada para a bola chegar macia e dominável ("com sossego")
+      const baseSpeed = isThroughPass ? 7.8 + chargePower * 3.8 : 5.4 + dist * 0.015;
+      const power = Math.min(11.4, Math.max(5.2, baseSpeed));
+      launchBallFrom(controlled, Math.cos(angle) * power, Math.sin(angle) * power, 0.12, 22, 0);
       state.controlledIdx = bestMate.id;
     } else {
-      launchBallFrom(controlled, controlled.dirX * 9.0, controlled.dirY * 9.0, 0.25, 22);
+      const spd = 6.5 + chargePower * 4.2;
+      launchBallFrom(controlled, controlled.dirX * spd, controlled.dirY * spd, 0.12, 22, 0);
     }
   }
 
@@ -881,30 +1007,53 @@ document.addEventListener("DOMContentLoaded", () => {
     const controlled = players[state.controlledIdx];
     if (!canControlledKick()) return;
 
-    const bestTarget = findBestPassTarget(controlled, getInputVector(), 660);
+    const bestTarget = findBestPassTarget(controlled, getInputVector(), 680, false, true);
     if (bestTarget && bestTarget !== controlled) {
-      const targetX = Math.min(PITCH.w - PITCH.pad - 40, bestTarget.x + 70);
+      const targetX = Math.min(PITCH.w - PITCH.pad - 40, bestTarget.x + 65);
       const targetY = bestTarget.y;
       const angle = Math.atan2(targetY - controlled.y, targetX - controlled.x);
       const dist = Math.hypot(targetX - controlled.x, targetY - controlled.y);
-      const power = Math.min(13.8, Math.max(9.8, dist * 0.026));
-      launchBallFrom(controlled, Math.cos(angle) * power, Math.sin(angle) * power, 3.6, 24);
+      const power = Math.min(13.2, Math.max(9.2, dist * 0.025));
+      launchBallFrom(controlled, Math.cos(angle) * power, Math.sin(angle) * power, 3.6, 24, 0);
       state.controlledIdx = bestTarget.id;
     } else {
-      launchBallFrom(controlled, controlled.dirX * 12.5, controlled.dirY * 12.5, 3.6, 24);
+      launchBallFrom(controlled, controlled.dirX * 11.8, controlled.dirY * 11.8, 3.6, 24, 0);
     }
   }
 
-  function actionShootGoal() {
+  // Física realista de chute: ângulo fechado sai torta/fora; força define distância (até do meio-campo) e curva
+  function actionShootGoal(chargePower = 0.35) {
     const controlled = players[state.controlledIdx];
     if (!canControlledKick()) return;
 
     const input = getInputVector();
     const goalX = PITCH.w - PITCH.pad + 14;
-    const aimOffsetY = Math.abs(input.y) > 0.1 ? input.y : controlled.dirY;
-    const aimY = (PITCH.h / 2) + aimOffsetY * (PITCH.goalH * 0.44);
-    const angle = Math.atan2(aimY - controlled.y, goalX - controlled.x);
-    launchBallFrom(controlled, Math.cos(angle) * 14.5, Math.sin(angle) * 14.5, 2.0, 26);
+    const goalCenterY = PITCH.h / 2;
+    const dxGoal = goalX - controlled.x;
+    const dyGoal = goalCenterY - controlled.y;
+    const distToGoal = Math.hypot(dxGoal, dyGoal);
+
+    // Ângulo de visão do gol: se estiver muito colado na linha de fundo sem ângulo, o chute tende a sair torto
+    const viewAngleRatio = dxGoal / (distToGoal || 1); // 1.0 = de frente; perto de 0 = sem ângulo
+    const aimOffsetY = Math.abs(input.y) > 0.12 ? input.y : controlled.dirY * 0.7;
+
+    // Dispersão realista quando chuta sem ângulo ou longe demais com pouca força
+    const tightAnglePenalty = viewAngleRatio < 0.36 ? (0.36 - viewAngleRatio) * 190 * (Math.random() < 0.5 ? -1 : 1) : 0;
+    const overPowerScatter = chargePower > 0.88 ? (Math.random() - 0.5) * 85 : 0;
+
+    const targetY = goalCenterY + aimOffsetY * (PITCH.goalH * 0.54) + tightAnglePenalty + overPowerScatter;
+    const angle = Math.atan2(targetY - controlled.y, goalX - controlled.x);
+
+    // Velocidade do chute proporcional à barra de força (permite arriscar de longe/meio-campo se carregar bem)
+    const shotSpeed = 10.6 + chargePower * 7.6; // 10.6 (chute colocado) até 18.2 (bomba de longe)
+
+    // Trajetória vertical: bola seca rasteira ou subindo no ângulo conforme a força
+    const vz = chargePower > 0.72 ? 2.5 : (chargePower > 0.35 ? 1.5 : 0.45);
+
+    // Efeito curva (Magnus) quando bate colocado com direção no analógico
+    const curveSpin = Math.abs(input.y) > 0.2 ? -input.y * (0.045 + chargePower * 0.04) : 0;
+
+    launchBallFrom(controlled, Math.cos(angle) * shotSpeed, Math.sin(angle) * shotSpeed, vz, 26, curveSpin);
   }
 
   function actionDefensivePress() {
@@ -919,6 +1068,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ball.lastTouchTeam = "home";
       ball.vx = 0;
       ball.vy = 0;
+      ball.spin = 0;
       syncActionButtonsMode();
     }
   }
@@ -939,11 +1089,11 @@ document.addEventListener("DOMContentLoaded", () => {
     slider.slideCooldown = 42;
   }
 
-  // ================= REPOSIÇÕES SEM POLUIÇÃO DE BANNER =================
+  // ================= REPOSIÇÕES =================
   function handleBallOutOfBounds() {
-    const goalTop = PITCH.h / 2 - PITCH.goalH / 2 - 4;
-    const goalBot = PITCH.h / 2 + PITCH.goalH / 2 + 4;
-    const inGoalY = ball.y >= goalTop && ball.y <= goalBot;
+    const goalTop = PITCH.h / 2 - PITCH.goalH / 2 + 2;
+    const goalBot = PITCH.h / 2 + PITCH.goalH / 2 - 2;
+    const inGoalY = ball.y >= goalTop && ball.y <= goalBot && ball.z < 34;
 
     if (ball.x <= PITCH.pad && inGoalY) {
       state.scoreAway++;
@@ -958,7 +1108,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return true;
     }
 
-    // Saiu pela lateral -> vai direto para a cobrança sem travar a tela com banner gigante
     if (ball.y < PITCH.pad || ball.y > PITCH.h - PITCH.pad) {
       const throwTeam = ball.lastTouchTeam === "home" ? "away" : "home";
       const outX = Math.max(PITCH.pad + 32, Math.min(PITCH.w - PITCH.pad - 32, ball.x));
@@ -967,7 +1116,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return true;
     }
 
-    // Saiu pela linha de fundo esquerda
     if (ball.x < PITCH.pad) {
       if (ball.lastTouchTeam === "away") {
         beginSetPiece("goalkick", "home", PITCH.pad + 38, PITCH.h / 2);
@@ -978,7 +1126,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return true;
     }
 
-    // Saiu pela linha de fundo direita
     if (ball.x > PITCH.w - PITCH.pad) {
       if (ball.lastTouchTeam === "home") {
         beginSetPiece("goalkick", "away", PITCH.w - PITCH.pad - 38, PITCH.h / 2);
@@ -1028,11 +1175,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const isPortrait = camera.viewH > camera.viewW;
 
     if (isPortrait) {
-      // Modo Retrato (em pé): zoom maior focado na bola para visualizar os atletas com nitidez
-      const targetZoom = Math.max(0.68, Math.min(1.05, camera.viewW / 620));
+      const targetZoom = Math.max(0.72, Math.min(1.08, camera.viewW / 600));
       camera.zoom += (targetZoom - camera.zoom) * 0.1;
     } else {
-      // Modo Paisagem (deitado / notebook): preenche a tela inteira adaptando à proporção
       const fitZoomX = camera.viewW / (PITCH.w * 0.86);
       const fitZoomY = camera.viewH / (PITCH.h * 0.96);
       const targetZoom = Math.max(fitZoomX, fitZoomY);
@@ -1068,6 +1213,11 @@ document.addEventListener("DOMContentLoaded", () => {
     syncActionButtonsMode();
     updateCamera();
 
+    // Carregamento contínuo da barra de força enquanto o botão está pressionado
+    if (chargeState.active) {
+      chargeState.power = Math.min(1.0, chargeState.power + 0.024);
+    }
+
     if (state.setPiece) {
       return;
     }
@@ -1079,7 +1229,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (ball.ignoreTimer === 0) ball.ignoreOwner = null;
     }
 
-    // Relógio cadenciado: 45 minutos do jogo duram 180 segundos reais (3 min cada tempo)
     state.matchMinutes += 45 / (180 * 60);
     const displayMin = Math.min(90, Math.floor(state.matchMinutes));
     document.getElementById("matchClock").textContent = `${displayMin.toString().padStart(2, "0")}'`;
@@ -1103,6 +1252,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     players.forEach((p, idx) => {
       if (p.slideCooldown > 0) p.slideCooldown--;
+      if (p.kickAnim > 0) p.kickAnim--;
       let moveX = 0;
       let moveY = 0;
 
@@ -1127,22 +1277,22 @@ document.addEventListener("DOMContentLoaded", () => {
           const targetDef = defs[Math.floor(Math.random() * defs.length)];
           if (targetDef) {
             const ang = Math.atan2(targetDef.y - p.y, targetDef.x - p.x);
-            launchBallFrom(p, Math.cos(ang) * 8.8, Math.sin(ang) * 8.8, 0.3, 30);
+            launchBallFrom(p, Math.cos(ang) * 7.2, Math.sin(ang) * 7.2, 0.2, 30, 0);
             if (p.team === "home") state.controlledIdx = targetDef.id;
           }
         } else {
-          let desiredY = PITCH.h / 2 + (ball.y - PITCH.h / 2) * 0.55;
-          const minY = PITCH.h / 2 - PITCH.goalH / 2 + 20;
-          const maxY = PITCH.h / 2 + PITCH.goalH / 2 - 20;
+          let desiredY = PITCH.h / 2 + (ball.y - PITCH.h / 2) * 0.65;
+          const minY = PITCH.h / 2 - PITCH.goalH / 2 + 16;
+          const maxY = PITCH.h / 2 + PITCH.goalH / 2 - 16;
           const clampedY = Math.max(minY, Math.min(maxY, desiredY));
           const dy = clampedY - p.y;
 
-          if (Math.abs(dy) > 4) {
-            moveY = Math.sign(dy) * Math.min(0.85, Math.abs(dy) / 18);
+          if (Math.abs(dy) > 3) {
+            moveY = Math.sign(dy) * Math.min(0.95, Math.abs(dy) / 14);
           }
 
-          if (!ball.owner && Math.abs(ball.x - p.x) < 95 && Math.abs(dy) > 18 && p.diveTimer === 0) {
-            p.diveTimer = 16;
+          if (!ball.owner && Math.abs(ball.x - p.x) < 105 && Math.abs(dy) > 15 && p.diveTimer === 0) {
+            p.diveTimer = 18;
           }
         }
       } else {
@@ -1154,28 +1304,36 @@ document.addEventListener("DOMContentLoaded", () => {
           const targetGoalX = isHome ? PITCH.w - PITCH.pad : PITCH.pad;
           const distToGoal = Math.abs(targetGoalX - p.x);
 
-          // Avança buscando espaço aberto pelas pontas ou pelo centro
-          const laneY = p.homeY + Math.sin(state.matchMinutes * 0.2 + p.id) * 45;
+          // Desvia de marcadores frontais para abrir ângulo de passe
+          let dodgeY = Math.sin(state.matchMinutes * 0.22 + p.id) * 42;
+          players.forEach(opp => {
+            if (opp.team !== p.team && Math.hypot(opp.x - p.x, opp.y - p.y) < 75) {
+              dodgeY += (p.y < opp.y ? -55 : 55);
+            }
+          });
+
+          const laneY = Math.max(PITCH.pad + 45, Math.min(PITCH.h - PITCH.pad - 45, p.homeY + dodgeY));
           const ang = Math.atan2(laneY - p.y, targetGoalX - p.x);
           moveX = Math.cos(ang);
           moveY = Math.sin(ang);
 
-          // 1. Chuta quando entra na zona de finalização
-          if (distToGoal < 260 && p.holdTicks > 25 && Math.random() < 0.04) {
+          // 1. Finaliza ao gol somente quando tem bom ângulo e distância realista
+          const angleFactor = distToGoal / (Math.hypot(targetGoalX - p.x, PITCH.h / 2 - p.y) || 1);
+          if (distToGoal < 245 && angleFactor > 0.68 && p.holdTicks > 26 && Math.random() < 0.042) {
             p.holdTicks = 0;
             const shotPow = isHome ? 13.5 : diff.aiShotPower;
-            const shotAng = Math.atan2((PITCH.h / 2 + (Math.random() - 0.5) * 125) - p.y, targetGoalX - p.x);
-            launchBallFrom(p, Math.cos(shotAng) * shotPow, Math.sin(shotAng) * shotPow, 1.8, 25);
+            const shotAng = Math.atan2((PITCH.h / 2 + (Math.random() - 0.5) * 120) - p.y, targetGoalX - p.x);
+            launchBallFrom(p, Math.cos(shotAng) * shotPow, Math.sin(shotAng) * shotPow, 1.5, 25, (Math.random() - 0.5) * 0.04);
           }
-          // 2. Adversário (e companheiros automáticos) trocam passes reais com frequência!
-          else if (p.holdTicks > 35 && Math.random() < (isHome ? 0.035 : diff.aiPassChance)) {
-            const mate = findBestPassTarget(p, { x: attackDir, y: (Math.random() - 0.5) * 1.4 }, 460);
-            if (mate) {
+          // 2. Só toca a bola se houver um companheiro com linha de passe LIVRE (não toca no pé do seu time!)
+          else if (p.holdTicks > 32 && Math.random() < (isHome ? 0.04 : diff.aiPassChance)) {
+            const mate = findBestPassTarget(p, { x: attackDir * 0.7, y: (Math.random() - 0.5) * 1.6 }, 460, true, false);
+            if (mate && !isPassLaneBlocked(p, mate)) {
               p.holdTicks = 0;
               const passAng = Math.atan2(mate.y - p.y, mate.x - p.x);
               const d = Math.hypot(mate.x - p.x, mate.y - p.y);
-              const pow = Math.min(10.8, Math.max(7.2, d * 0.025));
-              launchBallFrom(p, Math.cos(passAng) * pow, Math.sin(passAng) * pow, 0.25, 24);
+              const pow = Math.min(8.6, Math.max(5.6, d * 0.021));
+              launchBallFrom(p, Math.cos(passAng) * pow, Math.sin(passAng) * pow, 0.15, 24, 0);
             }
           }
         } else {
@@ -1196,7 +1354,6 @@ document.addEventListener("DOMContentLoaded", () => {
             moveX = Math.cos(ang) * pressFactor;
             moveY = Math.sin(ang) * pressFactor;
           } else {
-            // Estabilidade de formação 4-3-3 bem distribuída no campo
             const sectorShift = p.role === "atk" ? 110 : (p.role === "mid" ? 55 : 22);
             const ballInfluenceX = (ball.x - PITCH.w / 2) * 0.36;
             const ballInfluenceY = (ball.y - PITCH.h / 2) * 0.28;
@@ -1221,6 +1378,11 @@ document.addEventListener("DOMContentLoaded", () => {
       p.x += p.vx;
       p.y += p.vy;
 
+      const moveSpeed = Math.hypot(p.vx, p.vy);
+      if (moveSpeed > 0.15 && p.slideTimer === 0) {
+        p.stridePhase += moveSpeed * 0.22;
+      }
+
       if (p.slideTimer === 0 && Math.hypot(moveX, moveY) > 0.1) {
         const len = Math.hypot(moveX, moveY);
         p.dirX = moveX / len;
@@ -1233,31 +1395,39 @@ document.addEventListener("DOMContentLoaded", () => {
       if (ball.ignoreOwner === p && ball.ignoreTimer > 0) return;
 
       const distToBall = Math.hypot(ball.x - p.x, ball.y - p.y);
-      const reachRadius = p.role === "gk" ? 18 : (p.slideTimer > 0 ? 25 : 16);
-      const catchHeight = p.role === "gk" ? 26 : 16;
+      const reachRadius = p.role === "gk" ? 21 : (p.slideTimer > 0 ? 26 : 16);
+      const catchHeight = p.role === "gk" ? 28 : 16;
 
       if (distToBall < reachRadius && ball.z < catchHeight) {
         if (!ball.owner) {
           const ballSpeed = Math.hypot(ball.vx, ball.vy);
-          const saveChance = p.team === "home" ? 0.40 : diff.awayGkSaveChance;
 
-          if (p.role === "gk" && ballSpeed > 10.8) {
-            if (Math.random() < saveChance) {
+          if (p.role === "gk" && ballSpeed > 9.5) {
+            // Goleiro defende chutes frontais ou sem ângulo, mas cede gol em chutes bem colocados nos cantos!
+            const distFromGoalCenter = Math.abs(ball.y - PITCH.h / 2);
+            const cornerBonus = distFromGoalCenter > 56 ? -0.26 : 0.14;
+            const baseSave = p.team === "home" ? 0.62 : diff.awayGkSaveBase;
+            const finalSaveChance = Math.max(0.18, Math.min(0.88, baseSave + cornerBonus));
+
+            if (Math.random() < finalSaveChance) {
               const deflectDirX = p.team === "home" ? 1 : -1;
-              launchBallFrom(p, deflectDirX * 4.5, (Math.random() < 0.5 ? -1 : 1) * 7.5, 1.8, 28);
+              launchBallFrom(p, deflectDirX * 4.2, (Math.random() < 0.5 ? -1 : 1) * 6.8, 1.5, 28, 0);
             }
           } else {
+            // Recepção macia ("com sossego"): o jogador amortece a bola nos pés
             ball.owner = p;
             ball.lastTouchTeam = p.team;
             ball.vx = 0;
             ball.vy = 0;
+            ball.spin = 0;
             syncActionButtonsMode();
           }
         } else if (ball.owner.team !== p.team && ball.owner.role !== "gk") {
-          const stealProb = p.slideTimer > 0 ? 0.42 : (p.team === "away" ? diff.aiStealChance : (isPressingActive ? 0.14 : 0.045));
+          const stealProb = p.slideTimer > 0 ? 0.44 : (p.team === "away" ? diff.aiStealChance : (isPressingActive ? 0.14 : 0.045));
           if (Math.random() < stealProb) {
             ball.owner = p;
             ball.lastTouchTeam = p.team;
+            ball.spin = 0;
             syncActionButtonsMode();
           }
         }
@@ -1273,25 +1443,34 @@ document.addEventListener("DOMContentLoaded", () => {
       ball.x = Math.max(PITCH.pad + 4, Math.min(PITCH.w - PITCH.pad - 4, ball.x));
       ball.y = Math.max(PITCH.pad + 4, Math.min(PITCH.h - PITCH.pad - 4, ball.y));
     } else {
+      // Aplica curva (efeito Magnus) perpendicular à velocidade da bola
+      if (Math.abs(ball.spin) > 0.0001) {
+        const perpX = -ball.vy;
+        const perpY = ball.vx;
+        ball.vx += perpX * ball.spin * 0.16;
+        ball.vy += perpY * ball.spin * 0.16;
+        ball.spin *= 0.985;
+      }
+
       ball.x += ball.vx;
       ball.y += ball.vy;
       ball.z = Math.max(0, ball.z + ball.vz);
 
       if (ball.z > 0) {
-        ball.vz -= 0.22;
+        ball.vz -= 0.21;
       } else {
         ball.vz = 0;
-        ball.vx *= 0.968;
-        ball.vy *= 0.968;
+        // Atrito realista do gramado para a bola rolar com sossego e não deslizar infinito
+        ball.vx *= 0.955;
+        ball.vy *= 0.955;
       }
 
       handleBallOutOfBounds();
     }
   }
 
-  // ================= DESENHO COM CÂMERA RESPONSIVA =================
+  // ================= DESENHO DO CAMPO E DOS BONECOS ARTICULADOS =================
   function drawPitch() {
-    // Gramado externo além das linhas para preencher qualquer proporção de tela sem faixas pretas
     ctx.fillStyle = "#165c2f";
     ctx.fillRect(-400, -400, PITCH.w + 800, PITCH.h + 800);
 
@@ -1338,14 +1517,159 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.strokeRect(PITCH.w - PITCH.pad, PITCH.h / 2 - PITCH.goalH / 2, PITCH.goalDepth, PITCH.goalH);
   }
 
+  // Renderizador de Boneco Articulado 2.5D (cabeça, tronco, camisa, número, calção, pernas e chuteiras)
+  function drawArticulatedAthlete(p, isControlled, teamStyle) {
+    const jerseyColor = p.role === "gk" ? teamStyle.gk : teamStyle.fill;
+    const shortsColor = p.role === "gk" ? "#111827" : teamStyle.shorts;
+    const numberColor = p.role === "gk" ? "#ffffff" : teamStyle.text;
+    const isMoving = Math.hypot(p.vx, p.vy) > 0.2;
+    const swing = isMoving ? Math.sin(p.stridePhase) : 0;
+    const kickOffset = p.kickAnim > 0 ? Math.sin((p.kickAnim / 14) * Math.PI) * 7 : 0;
+
+    // 1. Sombra no gramado
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + 8, 12, 5.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+    ctx.fill();
+
+    // 2. Anel de seleção dourado sob os pés do jogador controlado
+    if (isControlled) {
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 8, 18, 8.5, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
+
+    // 3. Caso esteja dando carrinho ou o goleiro mergulhando na ponte
+    if (p.slideTimer > 0 || (p.role === "gk" && p.diveTimer > 0)) {
+      ctx.save();
+      ctx.translate(p.x, p.y + 2);
+      ctx.rotate(Math.atan2(p.dirY, p.dirX));
+
+      // Rastro do carrinho
+      ctx.beginPath();
+      ctx.moveTo(-28, 3);
+      ctx.lineTo(0, 3);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      // Corpo esticado horizontalmente
+      ctx.fillStyle = shortsColor;
+      ctx.fillRect(-10, -4, 9, 8);
+      ctx.fillStyle = jerseyColor;
+      ctx.fillRect(-2, -5, 13, 10);
+      ctx.beginPath();
+      ctx.arc(14, 0, 5.2, 0, Math.PI * 2);
+      ctx.fillStyle = p.skin;
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    const bobY = isMoving ? Math.abs(Math.cos(p.stridePhase)) * 1.8 : 0;
+    const baseY = p.y - bobY;
+
+    // 4. Pernas e Chuteiras animadas
+    const leftFootY = baseY + 5 + swing * 3.5;
+    const rightFootY = baseY + 5 - swing * 3.5 - kickOffset * 0.4;
+    const leftFootX = p.x - 3.6 + p.dirX * (swing * 3.2);
+    const rightFootX = p.x + 3.6 + p.dirX * (-swing * 3.2 + kickOffset);
+
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = p.skin;
+
+    // Perna esquerda
+    ctx.beginPath();
+    ctx.moveTo(p.x - 3.2, baseY - 2);
+    ctx.lineTo(leftFootX, leftFootY);
+    ctx.stroke();
+
+    // Perna direita
+    ctx.beginPath();
+    ctx.moveTo(p.x + 3.2, baseY - 2);
+    ctx.lineTo(rightFootX, rightFootY);
+    ctx.stroke();
+
+    // Chuteiras pretas
+    ctx.fillStyle = "#111827";
+    ctx.beginPath();
+    ctx.arc(leftFootX, leftFootY + 1, 2.3, 0, Math.PI * 2);
+    ctx.arc(rightFootX, rightFootY + 1, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5. Calção
+    ctx.fillStyle = shortsColor;
+    ctx.beginPath();
+    ctx.roundRect(p.x - 6.5, baseY - 6, 13, 6.5, 2);
+    ctx.fill();
+
+    // 6. Braços balançando na corrida
+    ctx.strokeStyle = p.skin;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(p.x - 7.5, baseY - 15);
+    ctx.lineTo(p.x - 9.5, baseY - 8 - swing * 2.5);
+    ctx.moveTo(p.x + 7.5, baseY - 15);
+    ctx.lineTo(p.x + 9.5, baseY - 8 + swing * 2.5);
+    ctx.stroke();
+
+    // 7. Tronco / Camisa do Uniforme
+    ctx.fillStyle = jerseyColor;
+    ctx.strokeStyle = teamStyle.stroke;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(p.x - 7.8, baseY - 17.5, 15.6, 12.5, 3.5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Número nas costas/peito da camisa
+    ctx.fillStyle = numberColor;
+    ctx.font = "bold 8.5px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(p.number, p.x, baseY - 11.2);
+
+    // 8. Cabeça e Cabelo
+    const headY = baseY - 22.8;
+    ctx.beginPath();
+    ctx.arc(p.x, headY, 5.4, 0, Math.PI * 2);
+    ctx.fillStyle = p.skin;
+    ctx.fill();
+
+    // Cabelo no topo da cabeça
+    ctx.beginPath();
+    ctx.arc(p.x, headY - 1.2, 5.3, Math.PI, Math.PI * 2);
+    ctx.fillStyle = p.hair;
+    ctx.fill();
+
+    // 9. Barra de força flutuante acima do jogador quando estiver carregando Passe ou Chute
+    if (isControlled && chargeState.active) {
+      const barW = 34;
+      const barH = 5;
+      const bx = p.x - barW / 2;
+      const by = headY - 13;
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+      ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+
+      const fillCol = chargeState.power > 0.78 ? "#ef4444" : (chargeState.power > 0.42 ? "#facc15" : "#22c55e");
+      ctx.fillStyle = fillCol;
+      ctx.fillRect(bx, by, barW * chargeState.power, barH);
+    }
+  }
+
   function drawPlayersAndBall() {
     const controlled = players[state.controlledIdx];
     if (controlled && (ball.owner === controlled || (state.setPiece && state.setPiece.team === "home"))) {
-      const target = findBestPassTarget(controlled, getInputVector(), 440);
+      const isThrough = chargeState.active && chargeState.type === "pass" && chargeState.power > 0.42;
+      const target = findBestPassTarget(controlled, getInputVector(), isThrough ? 620 : 340, false, isThrough);
       if (target) {
         ctx.beginPath();
-        ctx.arc(target.x, target.y, 18, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.78)";
+        ctx.ellipse(target.x, target.y + 8, 18, 8.5, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = isThrough ? "rgba(250, 204, 21, 0.85)" : "rgba(56, 189, 248, 0.85)";
         ctx.lineWidth = 2.2;
         ctx.setLineDash([4, 4]);
         ctx.stroke();
@@ -1358,55 +1682,16 @@ document.addEventListener("DOMContentLoaded", () => {
     renderList.forEach(p => {
       const isControlled = p.id === state.controlledIdx;
       const teamStyle = p.team === "home" ? matchConfig.homeTeam : matchConfig.awayTeam;
-
-      if (p.slideTimer > 0) {
-        ctx.beginPath();
-        ctx.moveTo(p.x - p.dirX * 26, p.y - p.dirY * 26 + 5);
-        ctx.lineTo(p.x, p.y + 5);
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
-        ctx.lineWidth = 6;
-        ctx.stroke();
-      }
-
-      if (isControlled) {
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y + 7, 17, 8.5, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = "#facc15";
-        ctx.lineWidth = 2.8;
-        ctx.stroke();
-      }
-
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 7, 11, 5.5, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
-      ctx.fill();
-
-      const isSliding = p.slideTimer > 0;
-      const isDiving = p.role === "gk" && p.diveTimer > 0;
-      ctx.beginPath();
-      if (isSliding || isDiving) {
-        ctx.ellipse(p.x, p.y - 1, 16.5, 8.5, Math.atan2(p.dirY, p.dirX), 0, Math.PI * 2);
-      } else {
-        ctx.arc(p.x, p.y - 2, 12, 0, Math.PI * 2);
-      }
-      ctx.fillStyle = p.role === "gk" ? teamStyle.gk : teamStyle.fill;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = p.role === "gk" ? "#ffffff" : teamStyle.stroke;
-      ctx.stroke();
-
-      ctx.fillStyle = p.role === "gk" ? "#ffffff" : teamStyle.text;
-      ctx.font = "bold 10.5px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(p.number, p.x, p.y - 2);
+      drawArticulatedAthlete(p, isControlled, teamStyle);
     });
 
+    // Sombra da bola
     ctx.beginPath();
     ctx.ellipse(ball.x, ball.y + 4, ball.radius, ball.radius * 0.55, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
     ctx.fill();
 
+    // Bola
     const visualRadius = ball.radius + ball.z * 0.14;
     ctx.beginPath();
     ctx.arc(ball.x, ball.y - ball.z, visualRadius, 0, Math.PI * 2);
