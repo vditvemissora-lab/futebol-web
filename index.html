@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Protótipo Futebol 2.5D — Etapa 1</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- PLACAR SUPERIOR -->
+  <header class="hud-top">
+    <div class="team-box home">
+      <span class="badge-color" style="background:#1d4ed8;"></span>
+      <span>AZUL</span>
+      <strong id="scoreHome">0</strong>
+    </div>
+    <div class="clock-box">
+      <span id="matchClock">00:00</span>
+      <small id="matchStatus">1º TEMPO</small>
+    </div>
+    <div class="team-box away">
+      <strong id="scoreAway">0</strong>
+      <span>VERMELHO</span>
+      <span class="badge-color" style="background:#dc2626;"></span>
+    </div>
+  </header>
+
+  <!-- CAMPO DE JOGO -->
+  <main class="pitch-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    <div id="goalBanner" class="goal-banner">GOOOOL!</div>
+  </main>
+
+  <!-- CONTROLES VIRTUAIS (TOQUE NO CELULAR + DICA TECLADO) -->
+  <footer class="controls-bar">
+    <div class="joystick-zone" id="joystickZone">
+      <div class="joystick-base" id="joystickBase">
+        <div class="joystick-stick" id="joystickStick"></div>
+      </div>
+    </div>
+
+    <div class="keyboard-hint">
+      <span><strong>Teclado:</strong> Setas / WASD (Mover) • <strong>S / X</strong> (Passe / Trocar) • <strong>Espaço / Z</strong> (Chute)</span>
+    </div>
+
+    <div class="action-buttons">
+      <button type="button" class="act-btn btn-pass" id="btnPass">
+        <span>PASSE</span>
+        <small>TROCAR</small>
+      </button>
+      <button type="button" class="act-btn btn-shoot" id="btnShoot">
+        <span>CHUTE</span>
+        <small>BOTE</small>
+      </button>
+    </div>
+  </footer>
+
+  <script src="game.js"></script>
+</body>
+</html>
